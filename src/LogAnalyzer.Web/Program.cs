@@ -125,6 +125,7 @@ builder.Services.AddHostedService<LogProcessingWorker>();
 // Detection and evaluation
 builder.Services.AddSingleton<AnomalyDetector>();
 builder.Services.AddScoped<DetectionEngine>();
+builder.Services.AddScoped<LogAnalyzer.Web.Services.Correlation.CorrelationService>();
 builder.Services.AddScoped<RuleTester>();
 builder.Services.AddScoped<EvaluationService>();
 

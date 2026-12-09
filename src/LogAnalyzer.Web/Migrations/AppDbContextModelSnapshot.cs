@@ -69,6 +69,9 @@ namespace LogAnalyzer.Web.Migrations
                     b.Property<DateTimeOffset>("FirstSeen")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<int?>("IncidentId")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset>("LastSeen")
                         .HasColumnType("datetimeoffset");
 
@@ -82,6 +85,21 @@ namespace LogAnalyzer.Web.Migrations
                     b.Property<string>("OriginalSeverity")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Unknown");
+
+                    b.Property<string>("OutcomeNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("RuleAuthor")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<int>("RuleId")
                         .HasColumnType("int");
@@ -108,6 +126,14 @@ namespace LogAnalyzer.Web.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("Tactic")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Technique")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -129,6 +155,8 @@ namespace LogAnalyzer.Web.Migrations
                     b.HasIndex("AssignedToId");
 
                     b.HasIndex("EscalatedAt");
+
+                    b.HasIndex("IncidentId");
 
                     b.HasIndex("LogFileId");
 
@@ -362,12 +390,24 @@ namespace LogAnalyzer.Web.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("Author")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Definition")
+                        .HasMaxLength(65536)
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("Field")
                         .IsRequired()
@@ -391,6 +431,10 @@ namespace LogAnalyzer.Web.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("Origin")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("PathPattern")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -403,6 +447,10 @@ namespace LogAnalyzer.Web.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("ReferenceUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<double?>("ScoreThreshold")
                         .HasColumnType("float");
 
@@ -413,6 +461,10 @@ namespace LogAnalyzer.Web.Migrations
 
                     b.Property<int?>("StatusFilter")
                         .HasColumnType("int");
+
+                    b.Property<string>("Technique")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int?>("Threshold")
                         .HasColumnType("int");
@@ -426,6 +478,89 @@ namespace LogAnalyzer.Web.Migrations
                         .IsUnique();
 
                     b.ToTable("DetectionRules");
+                });
+
+            modelBuilder.Entity("LogAnalyzer.Web.Models.Incident", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AlertCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AssignedToId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Entity")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("EntityKind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTimeOffset>("FirstSeen")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("LastSeen")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("RiskScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Tactics")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Techniques")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedToId");
+
+                    b.HasIndex("Entity");
+
+                    b.HasIndex("RiskScore");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Incidents");
                 });
 
             modelBuilder.Entity("LogAnalyzer.Web.Models.IpInfo", b =>
@@ -544,6 +679,10 @@ namespace LogAnalyzer.Web.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<string>("Channel")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<string>("ClientIp")
                         .IsRequired()
                         .HasMaxLength(45)
@@ -560,9 +699,16 @@ namespace LogAnalyzer.Web.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("EventId")
+                        .HasColumnType("int");
+
                     b.Property<string>("EventType")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Fields")
+                        .HasMaxLength(16000)
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("LineNumber")
                         .HasColumnType("int");
@@ -578,6 +724,10 @@ namespace LogAnalyzer.Web.Migrations
                     b.Property<string>("Protocol")
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<string>("RawLine")
                         .IsRequired()
@@ -619,6 +769,10 @@ namespace LogAnalyzer.Web.Migrations
                     b.Property<string>("UserAgent")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
 
@@ -773,6 +927,20 @@ namespace LogAnalyzer.Web.Migrations
                     b.ToTable("Notifications");
                 });
 
+            modelBuilder.Entity("LogAnalyzer.Web.Models.SeededRule", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("SeededAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("SeededRules");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -913,6 +1081,11 @@ namespace LogAnalyzer.Web.Migrations
                         .HasForeignKey("AssignedToId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("LogAnalyzer.Web.Models.Incident", "Incident")
+                        .WithMany("Alerts")
+                        .HasForeignKey("IncidentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("LogAnalyzer.Web.Models.LogFile", "LogFile")
                         .WithMany("Alerts")
                         .HasForeignKey("LogFileId")
@@ -926,6 +1099,8 @@ namespace LogAnalyzer.Web.Migrations
                         .IsRequired();
 
                     b.Navigation("AssignedTo");
+
+                    b.Navigation("Incident");
 
                     b.Navigation("LogFile");
 
@@ -960,6 +1135,16 @@ namespace LogAnalyzer.Web.Migrations
                     b.Navigation("Alert");
 
                     b.Navigation("LogEvent");
+                });
+
+            modelBuilder.Entity("LogAnalyzer.Web.Models.Incident", b =>
+                {
+                    b.HasOne("LogAnalyzer.Web.Models.AppUser", "AssignedTo")
+                        .WithMany()
+                        .HasForeignKey("AssignedToId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("AssignedTo");
                 });
 
             modelBuilder.Entity("LogAnalyzer.Web.Models.LogEvent", b =>
@@ -1062,6 +1247,11 @@ namespace LogAnalyzer.Web.Migrations
                 });
 
             modelBuilder.Entity("LogAnalyzer.Web.Models.DetectionRule", b =>
+                {
+                    b.Navigation("Alerts");
+                });
+
+            modelBuilder.Entity("LogAnalyzer.Web.Models.Incident", b =>
                 {
                     b.Navigation("Alerts");
                 });

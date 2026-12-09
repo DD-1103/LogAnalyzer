@@ -114,8 +114,20 @@ public class LogEvent
     public string? EventType { get; set; }
     public string? RuleName { get; set; }
     public string? ThreatName { get; set; }
-    /// <summary>Firewall host name / serial that wrote the line.</summary>
+    /// <summary>Firewall host name / serial that wrote the line; for Windows events the computer name.</summary>
     public string? Device { get; set; }
+
+    // Windows event fields (null for web and firewall logs). For Windows events Url = message / summary,
+    // Method = level ("INFORMATION", "WARNING", ...), ClientIp = remote address of the event or the computer name.
+    public int? EventId { get; set; }
+    /// <summary>Event log channel, e.g. Security, System, Microsoft-Windows-Sysmon/Operational.</summary>
+    public string? Channel { get; set; }
+    /// <summary>Event provider, e.g. Microsoft-Windows-Security-Auditing.</summary>
+    public string? Provider { get; set; }
+    /// <summary>Account the event is about (TargetUserName / SubjectUserName / EvtxECmd UserName).</summary>
+    public string? UserName { get; set; }
+    /// <summary>Event data as a JSON object of name/value strings (EventData / UserData of the record).</summary>
+    public string? Fields { get; set; }
 }
 
 public class DetectionRule
@@ -150,6 +162,19 @@ public class DetectionRule
     // Anomaly rules: Threshold = minimum requests per IP, ScoreThreshold = Isolation Forest score (0.5-1)
     public double? ScoreThreshold { get; set; }
 
+    /// <summary>Sigma rules: the rule's YAML. Analysers: optional settings. Null for regex rules.</summary>
+    public string? Definition { get; set; }
+    /// <summary>Who wrote the rule (Sigma / Chainsaw "author"); alerts must keep it (Detection Rule License 1.1).</summary>
+    public string? Author { get; set; }
+    /// <summary>Where the rule comes from (link to the Sigma rule, CVE advisory, ...).</summary>
+    public string? ReferenceUrl { get; set; }
+    /// <summary>MITRE ATT&amp;CK technique ids, e.g. "T1190" or "T1059.001, T1027"; null = derived from the attack type.</summary>
+    public string? Technique { get; set; }
+    /// <summary>Sigma rule id, or the rule name used by an external tool (Chainsaw, Hayabusa) for External rules.</summary>
+    public string? ExternalId { get; set; }
+    /// <summary>builtin, user, sigma, chainsaw or hayabusa (see <see cref="RuleOrigins"/>).</summary>
+    public string? Origin { get; set; }
+
     public bool IsEnabled { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
@@ -180,6 +205,21 @@ public class Alert
     public double? Score { get; set; }
     public string? Details { get; set; }
 
+    /// <summary>Did the attack work? Set after detection from status codes, response sizes and later events.</summary>
+    public AttackOutcome Outcome { get; set; } = AttackOutcome.Unknown;
+    /// <summary>Why the outcome was chosen, e.g. "3 of 12 requests returned 200 with 40x the normal response size".</summary>
+    public string? OutcomeNote { get; set; }
+    /// <summary>MITRE ATT&amp;CK tactic, e.g. "Initial Access".</summary>
+    public string? Tactic { get; set; }
+    /// <summary>MITRE ATT&amp;CK technique ids, e.g. "T1190".</summary>
+    public string? Technique { get; set; }
+    /// <summary>Author of the rule (kept for Sigma / Chainsaw rules, Detection Rule License 1.1).</summary>
+    public string? RuleAuthor { get; set; }
+
+    /// <summary>The incident this alert belongs to (null = not correlated).</summary>
+    public int? IncidentId { get; set; }
+    public Incident? Incident { get; set; }
+
     // Set when threat intelligence changed the severity (e.g. GreyNoise says the IP is a benign scanner).
     public Severity? OriginalSeverity { get; set; }
     public string? SeverityNote { get; set; }
@@ -208,6 +248,60 @@ public class Alert
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<AlertEvidence> Evidence { get; set; } = new List<AlertEvidence>();
+}
+
+/// <summary>
+/// Several alerts about one attacker (IP address) or host, grouped by the correlation step: a kill-chain view with a
+/// risk score, so analysts work on one case instead of many separate alerts.
+/// </summary>
+public class Incident
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    /// <summary>The IP address, host or account the alerts share.</summary>
+    public string Entity { get; set; } = string.Empty;
+    /// <summary>Ip, Host or User.</summary>
+    public string EntityKind { get; set; } = "Ip";
+    public Severity Severity { get; set; }
+    public IncidentStatus Status { get; set; } = IncidentStatus.Open;
+    /// <summary>0-100: severities, outcomes, number of ATT&amp;CK tactics, threat intel and anomaly scores combined.</summary>
+    public int RiskScore { get; set; }
+    /// <summary>ATT&amp;CK tactics in kill-chain order, comma separated.</summary>
+    public string? Tactics { get; set; }
+    /// <summary>ATT&amp;CK technique ids, comma separated.</summary>
+    public string? Techniques { get; set; }
+    public int AlertCount { get; set; }
+    public DateTimeOffset FirstSeen { get; set; }
+    public DateTimeOffset LastSeen { get; set; }
+    /// <summary>Plain-language story of the incident (what happened in which order, what worked).</summary>
+    public string? Summary { get; set; }
+    public string? Notes { get; set; }
+    public string? AssignedToId { get; set; }
+    public AppUser? AssignedTo { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public ICollection<Alert> Alerts { get; set; } = new List<Alert>();
+}
+
+/// <summary>
+/// Names of default rules that were seeded once. A default rule is added to existing databases only if its name is
+/// not here, so a default rule an admin deleted does not come back at the next start.
+/// </summary>
+public class SeededRule
+{
+    public string Name { get; set; } = string.Empty;
+    public DateTime SeededAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Values of <see cref="DetectionRule.Origin"/>.</summary>
+public static class RuleOrigins
+{
+    public const string Builtin = "builtin";
+    public const string User = "user";
+    public const string Sigma = "sigma";
+    public const string Chainsaw = "chainsaw";
+    public const string Hayabusa = "hayabusa";
 }
 
 /// <summary>Links an alert to the log lines that triggered it.</summary>

@@ -10,7 +10,7 @@ public static class Roles
     public const string Analyst = "Analyst";
 }
 
-public static class DbSeeder
+public static partial class DbSeeder
 {
     public static async Task SeedAsync(IServiceProvider services)
     {
@@ -57,26 +57,21 @@ public static class DbSeeder
             logger.LogWarning("There is no administrator account. Set SeedAdmin:Email and SeedAdmin:Password " +
                               "(user-secrets or the environment variables SeedAdmin__Email / SeedAdmin__Password) and restart.");
 
-        // Default detection rules
+        // Default detection rules for web, firewall and Windows logs. Each default is added once: its name is recorded
+        // in SeededRules, so new defaults reach existing databases while a default an admin deleted does not come back.
+        // A name that is already taken is skipped, so rules an admin created or edited are never overwritten.
         // (The Isolation Forest anomaly rule is inserted by the AnomalyDetection migration.)
-        // Web rules first: on a new database the firewall rules below must not count as "rules already exist".
-        if (!await db.DetectionRules.AnyAsync(r => r.Kind != RuleKind.Anomaly && r.AppliesTo == LogSource.WebAccess))
+        var added = await AddNewDefaultsAsync(db, AllDefaultRules());
+        if (added.Count > 0)
         {
-            db.DetectionRules.AddRange(RulesToSeed(DefaultRules(), await db.DetectionRules.Select(r => r.Name).ToListAsync()));
-            await db.SaveChangesAsync();
-        }
-
-        // Firewall rules: added once to new and existing databases (when there is no firewall rule yet). A name that
-        // is already taken is skipped, so rules an admin created or edited are never overwritten.
-        if (!await db.DetectionRules.AnyAsync(r => r.AppliesTo == LogSource.Firewall))
-        {
-            var missing = FirewallRulesToSeed(await db.DetectionRules.Select(r => r.Name).ToListAsync());
-            if (missing.Count > 0)
+            var names = string.Join(", ", added);
+            db.AuditEntries.Add(new AuditEntry
             {
-                db.DetectionRules.AddRange(missing);
-                await db.SaveChangesAsync();
-                logger.LogInformation("Added {Count} default firewall detection rules", missing.Count);
-            }
+                UserName = "system", Action = "Rule.AddDefaults", Target = $"{added.Count} rules",
+                Details = names.Length > 1900 ? names[..1900] : names
+            });
+            await db.SaveChangesAsync();
+            logger.LogInformation("Added {Count} default detection rules: {Rules}", added.Count, string.Join(", ", added));
         }
 
         // Corrected defaults: a rule that still is exactly an older default gets the current text and filters. A rule an
@@ -167,6 +162,37 @@ public static class DbSeeder
             StatusFilter = 404, Threshold = 50, WindowSeconds = 60
         }
     ];
+
+    /// <summary>Every built-in rule: web, firewall and Windows event logs.</summary>
+    public static IEnumerable<DetectionRule> AllDefaultRules() =>
+        DefaultRules().Concat(DefaultFirewallRules()).Concat(DefaultWindowsRules());
+
+    /// <summary>
+    /// Adds the defaults that were never seeded before (name not in SeededRules) and whose name is not taken, records
+    /// every default name as seeded and returns the names that were added. Safe to call at every start.
+    /// </summary>
+    public static async Task<List<string>> AddNewDefaultsAsync(AppDbContext db, IEnumerable<DetectionRule> defaults,
+        CancellationToken ct = default)
+    {
+        var seeded = (await db.SeededRules.Select(s => s.Name).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var taken = (await db.DetectionRules.Select(r => r.Name).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var added = new List<string>();
+        foreach (var rule in defaults)
+        {
+            if (!seeded.Add(rule.Name))
+                continue;
+            if (taken.Add(rule.Name))
+            {
+                rule.Origin ??= RuleOrigins.Builtin;
+                db.DetectionRules.Add(rule);
+                added.Add(rule.Name);
+            }
+            db.SeededRules.Add(new SeededRule { Name = rule.Name });
+        }
+        if (db.ChangeTracker.HasChanges())
+            await db.SaveChangesAsync(ct);
+        return added;
+    }
 
     /// <summary>The default firewall rules whose name is not taken yet (names compare case-insensitively).</summary>
     public static List<DetectionRule> FirewallRulesToSeed(IEnumerable<string> existingNames) =>

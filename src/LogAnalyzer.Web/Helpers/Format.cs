@@ -63,12 +63,44 @@ public static class Format
         AttackType.BlockedTraffic => "Blocked traffic",
         AttackType.SuspiciousOutbound => "Suspicious outbound",
         AttackType.AuthenticationFailure => "Authentication failure",
+        AttackType.CommandInjection => "Command injection",
+        AttackType.CodeInjection => "Code injection",
+        AttackType.TemplateInjection => "Template injection (SSTI)",
+        AttackType.JndiInjection => "JNDI / Log4Shell injection",
+        AttackType.Ssrf => "SSRF",
+        AttackType.Xxe => "XML external entity (XXE)",
+        AttackType.NoSqlInjection => "NoSQL injection",
+        AttackType.LdapInjection => "LDAP injection",
+        AttackType.CrlfInjection => "CRLF injection",
+        AttackType.OpenRedirect => "Open redirect",
+        AttackType.WebShell => "Web shell",
+        AttackType.SensitiveFileAccess => "Sensitive file probing",
+        AttackType.ExploitAttempt => "Known exploit (CVE)",
+        AttackType.RemoteFileInclusion => "Remote file inclusion",
+        AttackType.ProtocolAbuse => "Protocol abuse",
+        AttackType.AccountManipulation => "Account manipulation",
+        AttackType.LogTampering => "Log tampering",
+        AttackType.Persistence => "Persistence",
+        AttackType.SuspiciousExecution => "Suspicious execution",
+        AttackType.CredentialTheft => "Credential theft",
+        AttackType.LateralMovement => "Lateral movement",
+        AttackType.Malware => "Malware",
+        AttackType.DefenseEvasion => "Defense evasion",
+        AttackType.Discovery => "Discovery",
+        AttackType.ExternalDetection => "Tool detection",
         _ => type.ToString()
     };
 
     /// <summary>Attack types found in firewall logs (used to group the attack-type lists).</summary>
     public static bool IsNetworkAttack(AttackType type) => type is AttackType.PortScan or AttackType.NetworkSweep
         or AttackType.Intrusion or AttackType.BlockedTraffic or AttackType.SuspiciousOutbound or AttackType.AuthenticationFailure;
+
+    /// <summary>Attack types found in Windows event logs (used to group the attack-type lists).</summary>
+    public static bool IsWindowsAttack(AttackType type) => type is >= AttackType.AccountManipulation and <= AttackType.ExternalDetection;
+
+    /// <summary>Which kind of log an attack type belongs to (for grouping lists and choosing the evidence view).</summary>
+    public static LogSource SourceOf(AttackType type) =>
+        IsWindowsAttack(type) ? LogSource.WindowsEvent : IsNetworkAttack(type) ? LogSource.Firewall : LogSource.WebAccess;
 
     public static string FieldLabel(RuleField field) => field switch
     {
@@ -81,18 +113,24 @@ public static class Format
         RuleField.EventType => "Event type",
         RuleField.DestinationPort => "Destination port",
         RuleField.DestinationIp => "Destination IP",
+        RuleField.Request => "Request (URL, user agent, referrer)",
+        RuleField.EventId => "Event ID",
+        RuleField.EventData => "Event data",
         _ => field.ToString()
     };
 
     public static string KindLabel(RuleKind kind) => kind switch
     {
         RuleKind.DistinctCount => "Distinct count",
+        RuleKind.Analyzer => "Analyser",
+        RuleKind.External => "External tool",
         _ => kind.ToString()
     };
 
     public static string SourceLabel(LogSource source) => source switch
     {
         LogSource.Firewall => "Firewall",
+        LogSource.WindowsEvent => "Windows events",
         _ => "Web access"
     };
 
@@ -100,7 +138,34 @@ public static class Format
     public static (string Icon, string Chip) SourceStyle(LogSource source) => source switch
     {
         LogSource.Firewall => ("bi-bricks", "lg-chip-firewall"),
+        LogSource.WindowsEvent => ("bi-windows", "lg-chip-windows"),
         _ => ("bi-globe2", "lg-chip-web")
+    };
+
+    public static string OutcomeLabel(AttackOutcome outcome) => outcome switch
+    {
+        AttackOutcome.Blocked => "Blocked",
+        AttackOutcome.Attempted => "Attempted",
+        AttackOutcome.PossiblySuccessful => "Possibly successful",
+        AttackOutcome.Successful => "Successful",
+        _ => "Not assessed"
+    };
+
+    /// <summary>Badge class of an outcome: success stands out, blocked attempts recede.</summary>
+    public static string OutcomeBadge(AttackOutcome outcome) => outcome switch
+    {
+        AttackOutcome.Successful => "text-bg-danger",
+        AttackOutcome.PossiblySuccessful => "text-bg-warning",
+        AttackOutcome.Attempted => "text-bg-info",
+        AttackOutcome.Blocked => "text-bg-success",
+        _ => "text-bg-secondary"
+    };
+
+    public static string IncidentStatusBadge(IncidentStatus status) => status switch
+    {
+        IncidentStatus.Open => "text-bg-danger",
+        IncidentStatus.Investigating => "text-bg-warning",
+        _ => "text-bg-secondary"
     };
 
     public static string FirewallActionBadge(FirewallAction? action) => action switch

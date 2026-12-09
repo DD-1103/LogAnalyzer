@@ -24,12 +24,123 @@ public sealed record DetectionEvent(
     public string? EventType { get; init; }
     public string? RuleName { get; init; }
     public string? ThreatName { get; init; }
+
+    // Windows event fields (null for web and firewall logs); for Windows events Url holds the message.
+    public string? Device { get; init; }
+    public int? EventId { get; init; }
+    public string? Channel { get; init; }
+    public string? Provider { get; init; }
+    public string? UserName { get; init; }
+    /// <summary>Event data as stored (JSON object of name/value strings); see <see cref="Fields"/>.</summary>
+    public string? FieldsJson { get; init; }
+
+    private IReadOnlyDictionary<string, string>? _fields;
+
+    /// <summary>Event data by name (case-insensitive), parsed once from <see cref="FieldsJson"/>; empty when there is none.</summary>
+    public IReadOnlyDictionary<string, string> Fields => _fields ??= EventFields.Parse(FieldsJson);
+}
+
+/// <summary>Reads and writes the JSON object of Windows event data (<see cref="DetectionEvent.FieldsJson"/>).</summary>
+public static class EventFields
+{
+    private static readonly IReadOnlyDictionary<string, string> Empty =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Max stored length (LogEvent.Fields column).</summary>
+    public const int MaxJsonLength = 16000;
+
+    /// <summary>Name/value pairs of a JSON object; non-string values as their JSON text. Never throws.</summary>
+    public static IReadOnlyDictionary<string, string> Parse(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return Empty;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object)
+                return Empty;
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in doc.RootElement.EnumerateObject())
+                result[p.Name] = p.Value.ValueKind == System.Text.Json.JsonValueKind.String ? p.Value.GetString() ?? "" : p.Value.GetRawText();
+            return result;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return Empty;
+        }
+    }
+
+    /// <summary>JSON object text of the pairs (null when empty); values are cut so the result fits the column.</summary>
+    public static string? ToJson(IEnumerable<KeyValuePair<string, string?>> pairs)
+    {
+        var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (k, v) in pairs)
+            if (!string.IsNullOrEmpty(k) && v is not null)
+                dict[k] = v.Length > 2000 ? v[..2000] : v;
+        if (dict.Count == 0)
+            return null;
+        var json = System.Text.Json.JsonSerializer.Serialize(dict);
+        while (json.Length > MaxJsonLength && dict.Count > 0)
+        {
+            // Drop the longest value until it fits (keeps the short, identifying fields).
+            var longest = dict.MaxBy(p => p.Value.Length).Key;
+            dict.Remove(longest);
+            json = System.Text.Json.JsonSerializer.Serialize(dict);
+        }
+        return dict.Count == 0 ? null : json;
+    }
+
+    /// <summary>"Name=Value" lines (for regex rules on <see cref="LogAnalyzer.Web.Models.RuleField.EventData"/>).</summary>
+    public static string Flatten(DetectionEvent e)
+    {
+        var sb = new System.Text.StringBuilder(e.Url);
+        foreach (var (k, v) in e.Fields)
+            sb.Append('\n').Append(k).Append('=').Append(v);
+        return sb.ToString();
+    }
+}
+
+/// <summary>Result of a matcher that is not a single regex (analysers, Sigma rules, external detections).</summary>
+public readonly record struct MatchVerdict(bool IsMatch, string? Reason = null)
+{
+    public static readonly MatchVerdict No = new(false);
+}
+
+/// <summary>
+/// Per-event state shared by all matchers of one event, e.g. the decoded and normalised request, so that each view is
+/// computed once per event and not once per rule. Matchers add their own cached views with <see cref="Get{T}"/>.
+/// </summary>
+public sealed class EventContext(DetectionEvent e)
+{
+    private Dictionary<Type, object>? _cache;
+
+    public DetectionEvent Event => e;
+
+    /// <summary>The value of type <typeparamref name="T"/> for this event, created on first use.</summary>
+    public T Get<T>(Func<DetectionEvent, T> create) where T : class
+    {
+        _cache ??= [];
+        if (_cache.TryGetValue(typeof(T), out var cached))
+            return (T)cached;
+        var value = create(e);
+        _cache[typeof(T)] = value;
+        return value;
+    }
+}
+
+/// <summary>Logic of an Analyzer, Sigma or External rule (see <see cref="EventMatchers"/>). Must be thread-safe and never throw.</summary>
+public interface IEventMatcher
+{
+    MatchVerdict Match(EventContext context);
 }
 
 /// <summary>A rule with its regexes compiled once.</summary>
 public sealed class CompiledRule
 {
     public required DetectionRule Rule { get; init; }
+
+    /// <summary>The logic of Analyzer, Sigma and External rules (null for regex / threshold rules).</summary>
+    public IEventMatcher? Matcher { get; init; }
     public Regex? Pattern { get; init; }
     public Regex? PathPattern { get; init; }
     public TimeSpan Window { get; init; }
@@ -75,6 +186,17 @@ public sealed class RuleHit(int ruleId, string ip)
 
     /// <summary>Above 0: this hit merges the evidence of that many source addresses (see <see cref="DetectionCore.CapPerRule"/>).</summary>
     public int MergedSources { get; set; }
+
+    /// <summary>Different reasons matchers gave (at most <see cref="MaxReasons"/>), shown in the alert's "Why".</summary>
+    public List<string> Reasons { get; } = [];
+
+    public const int MaxReasons = 5;
+
+    public void AddReason(string? reason)
+    {
+        if (!string.IsNullOrWhiteSpace(reason) && Reasons.Count < MaxReasons && !Reasons.Contains(reason))
+            Reasons.Add(reason.Length > 200 ? reason[..200] : reason);
+    }
     public DateTimeOffset First { get; private set; } = DateTimeOffset.MaxValue;
     public DateTimeOffset Last { get; private set; } = DateTimeOffset.MinValue;
 
@@ -119,7 +241,7 @@ public sealed class RuleHit(int ruleId, string ip)
 /// </summary>
 /// <param name="rules">The compiled rules.</param>
 /// <param name="idleWindowLimit">Firewall windows kept per rule before idle ones (nothing inside the time window) are removed.</param>
-public sealed class DetectionCore(IReadOnlyList<CompiledRule> rules, int idleWindowLimit = 10_000)
+public sealed partial class DetectionCore(IReadOnlyList<CompiledRule> rules, int idleWindowLimit = 10_000)
 {
     /// <summary>Limits the damage of a badly written (catastrophic backtracking) regex.</summary>
     public static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(250);
@@ -170,14 +292,25 @@ public sealed class DetectionCore(IReadOnlyList<CompiledRule> rules, int idleWin
     {
         EventsProcessed++;
         string? decodedUrl = null; // decoded only when a web rule needs it
+        EventContext? context = null; // shared by matchers (analysers, Sigma), created only when one runs
         var isReply = _replies is not null && _replies.Observe(e);
 
         for (var i = 0; i < rules.Count; i++)
         {
             var r = rules[i];
+            if (r.Matcher is not null)
+            {
+                ProcessMatcher(r, context ??= new EventContext(e), e);
+                continue;
+            }
             if (r.IsFirewall)
             {
                 ProcessFirewall(r, _firewallWindows[i], e, isReply);
+                continue;
+            }
+            if (r.Rule.AppliesTo == LogSource.WindowsEvent)
+            {
+                ProcessWindows(r, e);
                 continue;
             }
 
@@ -189,6 +322,7 @@ public sealed class DetectionCore(IReadOnlyList<CompiledRule> rules, int idleWin
                     RuleField.UserAgent => e.UserAgent ?? string.Empty,
                     RuleField.Referrer => UrlDecoder.Decode(e.Referrer),
                     RuleField.Url => url,
+                    RuleField.Request => url + "\n" + e.UserAgent + "\n" + UrlDecoder.Decode(e.Referrer),
                     var other => FieldValue(other, e) // firewall fields: null on web events = no match
                 };
                 var outcome = r.Pattern is null || value is null ? MatchOutcome.NoMatch : Evaluate(r, r.Pattern, value);
@@ -268,6 +402,39 @@ public sealed class DetectionCore(IReadOnlyList<CompiledRule> rules, int idleWin
     private static bool HasSource(DetectionEvent e) => !string.IsNullOrEmpty(e.ClientIp) && e.ClientIp != "-";
 
     /// <summary>
+    /// Analyzer, Sigma and External rules: the matcher decides per event and may give a reason for the alert's "Why".
+    /// A regex timeout inside a matcher is fail-closed like in <see cref="Evaluate"/> (counted as a match, reported,
+    /// rule skipped for the rest of the file after <see cref="MaxTimeoutsPerRule"/> timeouts).
+    /// </summary>
+    private void ProcessMatcher(CompiledRule r, EventContext context, DetectionEvent e)
+    {
+        var id = r.Rule.Id;
+        if (_timeouts.TryGetValue(id, out var count) && count >= MaxTimeoutsPerRule)
+        {
+            _skipped[id] = _skipped.GetValueOrDefault(id) + 1;
+            return;
+        }
+        MatchVerdict verdict;
+        try
+        {
+            verdict = r.Matcher!.Match(context);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            _timeouts[id] = count + 1;
+            var timedOut = GetHit(id, e.ClientIp);
+            timedOut.Add(e.Id, e.Timestamp);
+            timedOut.TimedOutEvents++;
+            return;
+        }
+        if (!verdict.IsMatch)
+            return;
+        var hit = GetHit(id, e.ClientIp);
+        hit.Add(e.Id, e.Timestamp);
+        hit.AddReason(verdict.Reason);
+    }
+
+    /// <summary>
     /// Optional regexes of firewall threshold / distinct-count rules: the path pattern on the message, and the
     /// pattern on the rule's field (e.g. Field EventType, Pattern ^auth$). A timeout counts as a match (fail-closed).
     /// </summary>
@@ -289,6 +456,9 @@ public sealed class DetectionCore(IReadOnlyList<CompiledRule> rules, int idleWin
         RuleField.Url or RuleField.Message => e.Url,
         RuleField.UserAgent => e.UserAgent,
         RuleField.Referrer => e.Referrer,
+        RuleField.Request => e.Url + "\n" + e.UserAgent + "\n" + e.Referrer,
+        RuleField.EventId => e.EventId?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        RuleField.EventData => EventFields.Flatten(e),
         RuleField.ThreatName => e.ThreatName,
         RuleField.RuleName => e.RuleName,
         RuleField.EventType => e.EventType,
@@ -344,11 +514,25 @@ public sealed class DetectionCore(IReadOnlyList<CompiledRule> rules, int idleWin
                 || !ActionSet.TryParse(rule.ActionFilter, out var actions, out error))
                 return null;
 
-            var pattern = Build(rule.Pattern, out var patternBacktracks);
+            // Analyzer, Sigma and External rules bring their own logic; Pattern holds an analyser id, not a regex.
+            IEventMatcher? matcher = null;
+            if (EventMatchers.UsesMatcher(rule.Kind))
+            {
+                matcher = EventMatchers.Create(rule, out error);
+                if (matcher is null)
+                {
+                    error ??= "The rule's logic could not be loaded.";
+                    return null;
+                }
+            }
+
+            var patternBacktracks = false;
+            var pattern = matcher is null ? Build(rule.Pattern, out patternBacktracks) : null;
             var path = Build(rule.PathPattern, out var pathBacktracks);
             var compiled = new CompiledRule
             {
                 Rule = rule,
+                Matcher = matcher,
                 Pattern = pattern,
                 PathPattern = path,
                 Window = TimeSpan.FromSeconds(rule.WindowSeconds ?? 60),
@@ -370,6 +554,9 @@ public sealed class DetectionCore(IReadOnlyList<CompiledRule> rules, int idleWin
                 RuleKind.DistinctCount when rule.AppliesTo != LogSource.Firewall => "Distinct-count rules only run on firewall logs.",
                 RuleKind.DistinctCount when rule.Threshold is not >= 2 =>
                     "A distinct-count rule needs a threshold of at least 2 different values.",
+                RuleKind.Analyzer when rule.AppliesTo != LogSource.WebAccess => "Analysers only run on web access logs.",
+                RuleKind.External when rule.AppliesTo != LogSource.WindowsEvent =>
+                    "External detections only come from Windows event-log tools (Chainsaw, Hayabusa).",
                 _ => null
             };
             return error is null ? compiled : null;

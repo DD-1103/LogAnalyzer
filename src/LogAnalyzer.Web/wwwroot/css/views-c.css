@@ -157,7 +157,12 @@
     background: rgba(var(--lg-orange-rgb), .12);
     border-color: rgba(var(--lg-orange-rgb), .3);
 }
-.lg-chip-web .bi, .lg-chip-firewall .bi { color: inherit; }
+.lg-chip-windows {
+    color: rgb(var(--lg-indigo-ink-rgb));
+    background: rgba(var(--lg-indigo-rgb), .12);
+    border-color: rgba(var(--lg-indigo-rgb), .3);
+}
+.lg-chip-web .bi, .lg-chip-firewall .bi, .lg-chip-windows .bi { color: inherit; }
 
 /* Count inside a segmented filter link */
 .lg-seg-count {

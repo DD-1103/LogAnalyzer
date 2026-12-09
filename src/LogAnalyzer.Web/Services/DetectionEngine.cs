@@ -44,8 +44,10 @@ public sealed class DetectionEngine(AppDbContext db, AnomalyDetector anomalyDete
     {
         var sw = Stopwatch.StartNew();
 
-        // Web rules run on access logs, firewall rules on firewall logs.
+        // Web rules run on access logs, firewall rules on firewall logs, Windows rules on Windows event logs.
         var source = await db.LogFiles.Where(f => f.Id == logFileId).Select(f => f.Source).FirstOrDefaultAsync(ct);
+        // Detections imported from Chainsaw / Hayabusa need an External rule per tool rule name.
+        await Windows.ExternalRules.EnsureAsync(db, logFileId, source, ct);
         var rules = await db.DetectionRules.AsNoTracking().Where(r => r.IsEnabled && r.AppliesTo == source).ToListAsync(ct);
         var compiled = new List<CompiledRule>();
         foreach (var rule in rules.Where(r => r.Kind != RuleKind.Anomaly))
@@ -75,7 +77,13 @@ public sealed class DetectionEngine(AppDbContext db, AnomalyDetector anomalyDete
                 Action = e.Action,
                 EventType = e.EventType,
                 RuleName = e.RuleName,
-                ThreatName = e.ThreatName
+                ThreatName = e.ThreatName,
+                Device = e.Device,
+                EventId = e.EventId,
+                Channel = e.Channel,
+                Provider = e.Provider,
+                UserName = e.UserName,
+                FieldsJson = e.Fields
             })
             .AsAsyncEnumerable();
 
@@ -119,6 +127,8 @@ public sealed class DetectionEngine(AppDbContext db, AnomalyDetector anomalyDete
     public static string Title(DetectionRule rule, RuleHit hit, double score = double.NaN) =>
         !double.IsNaN(score) ? $"Anomalous behaviour from {hit.Ip} (score {score:0.00})"
         : rule.AppliesTo == LogSource.Firewall && hit.Ip is "" or "-" ? $"{rule.Name} (source address not logged)"
+        : rule.AppliesTo == LogSource.WindowsEvent && hit.Ip is "" or "-" ? $"{rule.Name} (computer not logged)"
+        : rule.AppliesTo == LogSource.WindowsEvent && !ParsedLine.IsIpLiteral(hit.Ip) ? $"{rule.Name} on {hit.Ip}"
         : $"{rule.Name} from {hit.Ip}";
 
     /// <summary>Short factual explanation of an alert (null when there is nothing to add to the rule itself).</summary>
@@ -127,6 +137,8 @@ public sealed class DetectionEngine(AppDbContext db, AnomalyDetector anomalyDete
         var parts = new List<string>();
         if (hit.Traffic is { } traffic)
             parts.Add(traffic.Describe(hit.First, hit.Last));
+        if (hit.Reasons.Count > 0)
+            parts.Add("Matched: " + string.Join("; ", hit.Reasons) + ".");
         if (hit.MergedSources > 0)
             parts.Add($"The rule matched more than {MaxAlertsPerRule:N0} source addresses in this file; the events of the " +
                       $"{hit.MergedSources:N0} addresses with the fewest matches are grouped in this alert.");
@@ -156,11 +168,15 @@ public sealed class DetectionEngine(AppDbContext db, AnomalyDetector anomalyDete
         {
             var rule = ruleById[hit.RuleId];
             var isAnomaly = !double.IsNaN(score);
+            var attack = AttackCatalog.For(rule.AttackType);
             var alert = new Alert
             {
-                Title = Title(rule, hit, score),
+                Title = Cut(Title(rule, hit, score), 300)!,
                 Score = isAnomaly ? Math.Round(score, 4) : null,
                 Details = isAnomaly ? details : Describe(hit),
+                Tactic = attack.Tactic,
+                Technique = Cut(rule.Technique ?? attack.Techniques, 100),
+                RuleAuthor = Cut(rule.Author, 300),
                 RuleId = rule.Id,
                 LogFileId = logFileId,
                 SourceIp = hit.Ip,
@@ -197,4 +213,6 @@ public sealed class DetectionEngine(AppDbContext db, AnomalyDetector anomalyDete
         db.ChangeTracker.Clear();
         return created.Count;
     }
+
+    private static string? Cut(string? value, int max) => value is null || value.Length <= max ? value : value[..max];
 }

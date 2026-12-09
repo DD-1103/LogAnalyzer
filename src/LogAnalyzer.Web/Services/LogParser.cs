@@ -25,6 +25,14 @@ public sealed record ParsedLine(
     public string? ThreatName { get; init; }
     public string? Device { get; init; }
 
+    // Windows event fields (see LogEvent). Web and firewall lines leave them null.
+    public int? EventId { get; init; }
+    public string? Channel { get; init; }
+    public string? Provider { get; init; }
+    public string? UserName { get; init; }
+    /// <summary>Event data as a JSON object of name/value strings (max 16,000 characters).</summary>
+    public string? FieldsJson { get; init; }
+
     /// <summary>
     /// Builds a firewall / network event in the shared shape: ClientIp = source address (canonical, "-" when the line
     /// has none), Method = action word ("DENY", "ALLOW", ... or "EVENT"), Url = message, StatusCode = 0.

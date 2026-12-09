@@ -131,6 +131,7 @@ public class RulesController(AppDbContext db, IAuditLog audit, ILogger<RulesCont
 
         if (model.Id is null)
         {
+            rule.Origin ??= RuleOrigins.User;
             db.DetectionRules.Add(rule);
             await db.SaveChangesAsync(ct);
             await audit.WriteAsync("Rule.Create", rule.Name, $"{rule.AppliesTo} {rule.Kind} {rule.AttackType} {rule.Severity}", ct);

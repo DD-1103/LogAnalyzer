@@ -264,7 +264,12 @@ public sealed class LogProcessingWorker(
                     (object?)Cut(p.EventType, 40) ?? DBNull.Value,
                     (object?)Cut(p.RuleName, 200) ?? DBNull.Value,
                     (object?)Cut(p.ThreatName, 300) ?? DBNull.Value,
-                    (object?)Cut(p.Device, 100) ?? DBNull.Value);
+                    (object?)Cut(p.Device, 100) ?? DBNull.Value,
+                    (object?)p.EventId ?? DBNull.Value,
+                    (object?)Cut(p.Channel, 128) ?? DBNull.Value,
+                    (object?)Cut(p.Provider, 256) ?? DBNull.Value,
+                    (object?)Cut(p.UserName, 256) ?? DBNull.Value,
+                    (object?)(p.FieldsJson is { Length: > EventFields.MaxJsonLength } ? null : p.FieldsJson) ?? DBNull.Value);
             }
             else if (outcome == ParseOutcome.Skipped)
             {
@@ -346,6 +351,16 @@ public sealed class LogProcessingWorker(
         var detectSw = Stopwatch.StartNew();
         var alerts = await sp.GetRequiredService<DetectionEngine>().RunAsync(id, ct);
         detectSw.Stop();
+
+        // Outcomes (did the attack work?) and incidents (alerts correlated per attacker / host). Never fails the file.
+        try
+        {
+            await sp.GetRequiredService<Correlation.CorrelationService>().UpdateAsync(id, ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Correlation failed for log file {Id}", id);
+        }
 
         // Hourly totals for the dashboard chart (computed once here instead of on every dashboard load).
         await LogFileStats.RebuildHourlyAsync(db, id, ct);
@@ -464,6 +479,11 @@ public sealed class LogProcessingWorker(
         t.Columns.Add("RuleName", typeof(string));
         t.Columns.Add("ThreatName", typeof(string));
         t.Columns.Add("Device", typeof(string));
+        t.Columns.Add("EventId", typeof(int));
+        t.Columns.Add("Channel", typeof(string));
+        t.Columns.Add("Provider", typeof(string));
+        t.Columns.Add("UserName", typeof(string));
+        t.Columns.Add("Fields", typeof(string));
         return t;
     }
 

@@ -17,6 +17,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<AlertComment> AlertComments => Set<AlertComment>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Incident> Incidents => Set<Incident>();
+    public DbSet<SeededRule> SeededRules => Set<SeededRule>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -60,6 +62,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(x => x.RuleName).HasMaxLength(200);
             e.Property(x => x.ThreatName).HasMaxLength(300);
             e.Property(x => x.Device).HasMaxLength(100);
+            e.Property(x => x.Channel).HasMaxLength(128);
+            e.Property(x => x.Provider).HasMaxLength(256);
+            e.Property(x => x.UserName).HasMaxLength(256);
+            e.Property(x => x.Fields).HasMaxLength(16000);
             e.HasOne(x => x.LogFile).WithMany(f => f.Events)
                 .HasForeignKey(x => x.LogFileId)
                 .OnDelete(DeleteBehavior.Cascade);
@@ -93,7 +99,38 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(x => x.AppliesTo).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.ActionFilter).HasMaxLength(60);
             e.Property(x => x.PortFilter).HasMaxLength(200);
+            e.Property(x => x.Definition).HasMaxLength(65536);
+            e.Property(x => x.Author).HasMaxLength(300);
+            e.Property(x => x.ReferenceUrl).HasMaxLength(500);
+            e.Property(x => x.Technique).HasMaxLength(100);
+            e.Property(x => x.ExternalId).HasMaxLength(200);
+            e.Property(x => x.Origin).HasMaxLength(20);
             e.HasIndex(x => x.Name).IsUnique();
+        });
+
+        b.Entity<SeededRule>(e =>
+        {
+            e.HasKey(x => x.Name);
+            e.Property(x => x.Name).HasMaxLength(150);
+        });
+
+        b.Entity<Incident>(e =>
+        {
+            e.Property(x => x.Title).HasMaxLength(300).IsRequired();
+            e.Property(x => x.Entity).HasMaxLength(256).IsRequired();
+            e.Property(x => x.EntityKind).HasMaxLength(10);
+            e.Property(x => x.Severity).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Tactics).HasMaxLength(300);
+            e.Property(x => x.Techniques).HasMaxLength(300);
+            e.Property(x => x.Summary).HasMaxLength(4000);
+            e.Property(x => x.Notes).HasMaxLength(4000);
+            e.HasOne(x => x.AssignedTo).WithMany()
+                .HasForeignKey(x => x.AssignedToId)
+                .OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => x.Entity);
+            e.HasIndex(x => x.Status);
+            e.HasIndex(x => x.RiskScore);
         });
 
         b.Entity<Alert>(e =>
@@ -107,6 +144,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(x => x.OriginalSeverity).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.SeverityNote).HasMaxLength(300);
             e.Property(x => x.Details).HasMaxLength(1000);
+            e.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(20).HasDefaultValue(AttackOutcome.Unknown);
+            e.Property(x => x.OutcomeNote).HasMaxLength(500);
+            e.Property(x => x.Tactic).HasMaxLength(60);
+            e.Property(x => x.Technique).HasMaxLength(100);
+            e.Property(x => x.RuleAuthor).HasMaxLength(300);
+            e.HasOne(x => x.Incident).WithMany(i => i.Alerts)
+                .HasForeignKey(x => x.IncidentId)
+                .OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => x.IncidentId);
             e.HasOne(x => x.Rule).WithMany(r => r.Alerts)
                 .HasForeignKey(x => x.RuleId)
                 .OnDelete(DeleteBehavior.Restrict);
