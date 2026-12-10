@@ -1,6 +1,6 @@
 # Demo for SOC 2 (about 10 minutes)
 
-Before: start the app (VS 2026, **https**, branch `detection-v2`), sign in, and delete old test uploads. The first start
+Before: start the app (VS 2026, **https**), sign in, and delete old test uploads. The first start
 updates the database once and adds the new rules.
 
 | # | Their feedback | Do this | Point at |
