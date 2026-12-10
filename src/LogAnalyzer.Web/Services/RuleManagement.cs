@@ -58,7 +58,9 @@ public static class RuleValidator
             if (firewall && !FirewallFields.Contains(rule.Field))
                 errors.Add("A firewall rule can inspect the message, threat name, firewall rule name, event type, " +
                            "destination port or destination IP.");
-            else if (!firewall && !WebFields.Contains(rule.Field))
+            else if (rule.AppliesTo == LogSource.WindowsEvent && !WindowsFields.Contains(rule.Field))
+                errors.Add("A Windows rule can inspect the event id, the event data or the message.");
+            else if (rule.AppliesTo == LogSource.WebAccess && !WebFields.Contains(rule.Field))
                 errors.Add("A web rule can inspect the URL, the user agent, the referrer or all three.");
         }
         if (firewall && rule is { Kind: RuleKind.DistinctCount, Field: RuleField.DestinationPort, Threshold: int needed }
@@ -66,7 +68,7 @@ public static class RuleValidator
             errors.Add($"The port filter lists {ports.Count} port(s), so {needed} different destination ports can never be reached.");
         if (!firewall && (!string.IsNullOrWhiteSpace(rule.ActionFilter) || !string.IsNullOrWhiteSpace(rule.PortFilter)))
             errors.Add("Action and port filters only apply to firewall rules.");
-        if (firewall && (rule.MethodFilter is not null || rule.StatusFilter is not null))
+        if (rule.AppliesTo != LogSource.WebAccess && (rule.MethodFilter is not null || rule.StatusFilter is not null))
             errors.Add("HTTP method and status filters only apply to web rules.");
 
         return errors.Distinct().ToList();
@@ -75,6 +77,10 @@ public static class RuleValidator
     /// <summary>Fields a web access log event has.</summary>
     public static readonly IReadOnlySet<RuleField> WebFields =
         new HashSet<RuleField> { RuleField.Url, RuleField.UserAgent, RuleField.Referrer, RuleField.Request };
+
+    /// <summary>Fields a Windows event has.</summary>
+    public static readonly IReadOnlySet<RuleField> WindowsFields =
+        new HashSet<RuleField> { RuleField.EventData, RuleField.EventId, RuleField.Message };
 
     /// <summary>Fields a firewall event has (the message is stored in the URL column, so it is offered as Message).</summary>
     public static readonly IReadOnlySet<RuleField> FirewallFields = new HashSet<RuleField>
@@ -90,7 +96,7 @@ public static class RuleValidator
     public static bool UsesField(DetectionRule rule) => rule.Kind switch
     {
         RuleKind.Signature or RuleKind.DistinctCount => true,
-        RuleKind.Threshold => rule.AppliesTo == LogSource.Firewall && !string.IsNullOrWhiteSpace(rule.Pattern),
+        RuleKind.Threshold => rule.AppliesTo != LogSource.WebAccess && !string.IsNullOrWhiteSpace(rule.Pattern),
         _ => false
     };
 

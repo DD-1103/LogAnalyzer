@@ -1,0 +1,35 @@
+@model List<LogEvent>
+@* Windows events (log file page and alert evidence). *@
+<div class="table-responsive">
+    <table class="table table-sm table-hover small align-middle">
+        <thead>
+            <tr>
+                <th>Time (UTC)</th>
+                <th>Event</th>
+                <th>Computer</th>
+                <th>Source</th>
+                <th>User</th>
+                <th>Message</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var e in Model)
+            {
+                <tr>
+                    <td class="text-nowrap">@e.Timestamp.ToString("dd/MM HH:mm:ss")</td>
+                    <td class="text-break"><strong>@e.EventId</strong> <span class="text-body-secondary">@e.Channel</span></td>
+                    <td class="text-break">@e.Device</td>
+                    <td class="font-monospace text-break">@(e.ClientIp == e.Device ? "-" : e.ClientIp)</td>
+                    <td class="text-break">@e.UserName</td>
+                    <td class="text-break url-cell">
+                        @if (e.ThreatName is not null)
+                        {
+                            <span class="lg-chip lg-chip-sm me-1">@e.RuleName</span>
+                        }
+                        @e.Url
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

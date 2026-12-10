@@ -31,11 +31,13 @@ public class RulesController(AppDbContext db, IAuditLog audit, ILogger<RulesCont
         {
             "web" => LogSource.WebAccess,
             "firewall" => LogSource.Firewall,
+            "windows" => LogSource.WindowsEvent,
             _ => null
         };
         ViewBag.Source = filter;
         ViewBag.WebCount = all.Count(r => r.AppliesTo == LogSource.WebAccess);
         ViewBag.FirewallCount = all.Count(r => r.AppliesTo == LogSource.Firewall);
+        ViewBag.WindowsCount = all.Count(r => r.AppliesTo == LogSource.WindowsEvent);
         ViewBag.Total = all.Count;
         ViewBag.Enabled = all.Count(r => r.IsEnabled);
         var rules = filter is null ? all : all.Where(r => r.AppliesTo == filter).ToList();
@@ -96,6 +98,11 @@ public class RulesController(AppDbContext db, IAuditLog audit, ILogger<RulesCont
         var rule = await db.DetectionRules.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
         if (rule is null)
             return NotFound();
+        if (rule.Kind is RuleKind.External or RuleKind.Sigma)
+        {
+            TempData["Error"] = "This rule comes from an imported file and cannot be edited. You can turn it on or off.";
+            return RedirectToAction(nameof(Index));
+        }
         var model = RuleFormModel.From(rule);
         await FillLogFilesAsync(model);
         return View(model);

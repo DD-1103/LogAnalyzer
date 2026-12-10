@@ -93,7 +93,8 @@ public static class EventFields
     /// <summary>"Name=Value" lines (for regex rules on <see cref="LogAnalyzer.Web.Models.RuleField.EventData"/>).</summary>
     public static string Flatten(DetectionEvent e)
     {
-        var sb = new System.Text.StringBuilder(e.Url);
+        var sb = new System.Text.StringBuilder();
+        sb.Append("EventID=").Append(e.EventId).Append("\nChannel=").Append(e.Channel).Append('\n').Append(e.Url);
         foreach (var (k, v) in e.Fields)
             sb.Append('\n').Append(k).Append('=').Append(v);
         return sb.ToString();

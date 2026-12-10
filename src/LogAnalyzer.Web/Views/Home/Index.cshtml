@@ -76,8 +76,9 @@
                     <div class="lg-stat-meta">@(scopedFile?.Source switch
                     {
                         LogSource.Firewall => "Firewall events in this log",
+                        LogSource.WindowsEvent => "Windows events in this log",
                         LogSource.WebAccess => "HTTP requests in this log",
-                        _ => "HTTP requests and firewall events"
+                        _ => "Requests, firewall and Windows events"
                     })</div>
                 </div>
             </div>

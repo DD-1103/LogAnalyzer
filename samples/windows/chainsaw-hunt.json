@@ -1,0 +1,1113 @@
+[
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "alice",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:10:00+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "bob",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:10:05+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "carol",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:10:10+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "svc_backup",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:10:15+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "alice",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:10:20+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "bob",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:10:25+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "carol",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:10:30+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "svc_backup",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:10:35+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "alice",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:10:40+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "bob",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:10:45+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "carol",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:10:50+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "svc_backup",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:10:55+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "alice",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:11:00+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "bob",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:11:05+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "carol",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:11:10+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "svc_backup",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:11:15+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "alice",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:11:20+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "bob",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:11:25+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "carol",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:11:30+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "svc_backup",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:11:35+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "alice",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:11:40+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "bob",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:11:45+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "carol",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:11:50+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4625,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "svc_backup",
+            "TargetDomainName": "LAB",
+            "LogonType": "3",
+            "IpAddress": "203.0.113.77",
+            "Status": "0xC000006D"
+          }
+        }
+      }
+    },
+    "name": "Account Brute Force",
+    "timestamp": "2026-12-09T22:11:55+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4625",
+    "tags": [
+      "attack.credential_access",
+      "attack.t1110"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4720,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "TargetUserName": "helpdesk2",
+            "SubjectUserName": "bob"
+          }
+        }
+      }
+    },
+    "name": "User Account Created",
+    "timestamp": "2026-12-09T22:15:10+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "medium",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4720",
+    "tags": [
+      "attack.persistence",
+      "attack.t1136"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 4732,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Security-Auditing"
+            }
+          },
+          "EventData": {
+            "MemberName": "CN=helpdesk2,CN=Users,DC=lab,DC=example",
+            "TargetUserName": "Administrators",
+            "SubjectUserName": "bob"
+          }
+        }
+      }
+    },
+    "name": "User Added To Administrators",
+    "timestamp": "2026-12-09T22:15:25+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-4732",
+    "tags": [
+      "attack.persistence",
+      "attack.t1098"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "System.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 7045,
+            "Channel": "System",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Service Control Manager"
+            }
+          },
+          "EventData": {
+            "ServiceName": "UpdaterSvc",
+            "ImagePath": "%COMSPEC% /c start powershell -enc VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIABzAHkAbgB0AGgAZQB0AGkAYwAtAHMAYQBtAHAAbABlAC0AbwBuAGwAeQA=",
+            "StartType": "auto start",
+            "AccountName": "LocalSystem"
+          }
+        }
+      }
+    },
+    "name": "Suspicious Service Installed",
+    "timestamp": "2026-12-09T22:17:40+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "critical",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-7045",
+    "tags": [
+      "attack.persistence",
+      "attack.t1543.003"
+    ]
+  },
+  {
+    "group": "Sigma",
+    "kind": "individual",
+    "document": {
+      "kind": "evtx",
+      "path": "Security.evtx",
+      "data": {
+        "Event": {
+          "System": {
+            "EventID": 1102,
+            "Channel": "Security",
+            "Computer": "DC01.lab.example",
+            "Provider_attributes": {
+              "Name": "Microsoft-Windows-Eventlog"
+            }
+          },
+          "EventData": {
+            "SubjectUserName": "bob",
+            "SubjectDomainName": "LAB"
+          }
+        }
+      }
+    },
+    "name": "Security Audit Logs Cleared",
+    "timestamp": "2026-12-09T22:25:00+00:00",
+    "authors": [
+      "LogAnalyzer sample"
+    ],
+    "level": "high",
+    "source": "sigma",
+    "status": "test",
+    "id": "sample-1102",
+    "tags": [
+      "attack.defense_evasion",
+      "attack.t1070.001"
+    ]
+  }
+]

@@ -20,7 +20,7 @@ public class LogFilesController(
 {
     private const long MaxUploadBytes = 500L * 1024 * 1024; // 500 MB
     private const int PageSize = 50;
-    private static readonly string[] AllowedExtensions = [".log", ".txt", ".gz"];
+    private static readonly string[] AllowedExtensions = [".log", ".txt", ".gz", ".evtx", ".json", ".jsonl", ".csv"];
 
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -62,7 +62,7 @@ public class LogFilesController(
         var extension = Path.GetExtension(originalName).ToLowerInvariant();
         if (!AllowedExtensions.Contains(extension))
         {
-            ModelState.AddModelError(string.Empty, "Only .log, .txt and .gz files are allowed.");
+            ModelState.AddModelError(string.Empty, "Only .log, .txt, .gz, .evtx, .json, .jsonl and .csv files are allowed.");
             return View();
         }
 
@@ -103,7 +103,7 @@ public class LogFilesController(
 
     [HttpGet]
     public async Task<IActionResult> Details(int id, int page = 1, string? ip = null, int? status = null,
-        FirewallAction? fwAction = null, int? dport = null)
+        FirewallAction? fwAction = null, int? dport = null, int? eventId = null)
     {
         var file = await db.LogFiles.AsNoTracking()
             .Include(f => f.UploadedBy)
@@ -112,10 +112,12 @@ public class LogFilesController(
             return NotFound();
 
         // Filters of the other kind of log are ignored (the form does not show them, so they would hide all events).
-        if (file.Source == LogSource.Firewall)
+        if (file.Source != LogSource.WebAccess)
             status = null;
-        else
+        if (file.Source != LogSource.Firewall)
             (fwAction, dport) = (null, null);
+        if (file.Source != LogSource.WindowsEvent)
+            eventId = null;
 
         var query = db.LogEvents.AsNoTracking().Where(e => e.LogFileId == id);
         if (!string.IsNullOrWhiteSpace(ip))
@@ -129,6 +131,8 @@ public class LogFilesController(
             query = query.Where(e => e.Action == fwAction.Value);
         if (dport.HasValue)
             query = query.Where(e => e.DestinationPort == dport.Value);
+        if (eventId.HasValue)
+            query = query.Where(e => e.EventId == eventId.Value);
 
         var count = await query.CountAsync();
         var totalPages = Math.Max(1, (int)Math.Ceiling(count / (double)PageSize));
@@ -151,6 +155,7 @@ public class LogFilesController(
             Status = status,
             FwAction = fwAction,
             DestinationPort = dport,
+            EventId = eventId,
             AlertCount = await db.Alerts.CountAsync(a => a.LogFileId == id)
         });
     }

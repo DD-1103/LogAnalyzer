@@ -97,7 +97,7 @@ public sealed class ReportService(AppDbContext db)
                             + (LogImport.FormatLabel(file) is { } format ? $" ({format})" : ""));
                         SummaryRow(t, "File size", Format.Bytes(file.SizeBytes));
                         SummaryRow(t, "Lines parsed / failed", $"{file.ParsedLines:N0} / {file.FailedLines:N0}");
-                        SummaryRow(t, file.Source == LogSource.Firewall ? "Malicious events" : "Malicious requests", $"{maliciousEvents:N0}");
+                        SummaryRow(t, file.Source != LogSource.WebAccess ? "Malicious events" : "Malicious requests", $"{maliciousEvents:N0}");
                         SummaryRow(t, "Alerts", $"{alerts.Count} ({alerts.Count(a => a.Severity >= Severity.High)} high or critical)");
                         SummaryRow(t, "Attacking IPs", $"{attackingIps}");
                     });
@@ -228,6 +228,10 @@ public sealed class ReportService(AppDbContext db)
             if ((e.ThreatName ?? e.RuleName) is { } extra)
                 parts.Add($" [{extra}]");
             text = string.Join(' ', parts);
+        }
+        else if (e.EventId is not null)
+        {
+            text = $"event {e.EventId}  {e.Device}  {e.Url}";
         }
         else
         {

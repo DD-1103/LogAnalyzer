@@ -34,12 +34,14 @@ public static class FirewallFormat
     public static string SourceLabel(LogSource source) => source switch
     {
         LogSource.Firewall => "Firewall log",
+        LogSource.WindowsEvent => "Windows event log",
         _ => "Web access log"
     };
 
     public static string SourceIcon(LogSource source) => source switch
     {
         LogSource.Firewall => "bi-bricks",
+        LogSource.WindowsEvent => "bi-windows",
         _ => "bi-globe2"
     };
 

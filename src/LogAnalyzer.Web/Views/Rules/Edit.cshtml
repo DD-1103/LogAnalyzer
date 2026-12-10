@@ -51,15 +51,16 @@
                             <div class="col-md-6">
                                 <label asp-for="AppliesTo" class="form-label small"></label>
                                 <select asp-for="AppliesTo" class="form-select">
-                                    <option value="0" selected="@(Model.AppliesTo == LogSource.WebAccess)">Web access logs (Apache / Nginx)</option>
+                                    <option value="0" selected="@(Model.AppliesTo == LogSource.WebAccess)">Web access logs</option>
                                     <option value="1" selected="@(Model.AppliesTo == LogSource.Firewall)">Firewall logs</option>
+                                    <option value="2" selected="@(Model.AppliesTo == LogSource.WindowsEvent)">Windows event logs</option>
                                 </select>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="Kind" class="form-label small">Kind</label>
                                 <select asp-for="Kind" class="form-select">
-                                    <option value="0" data-sources="0 1" selected="@(Model.Kind == RuleKind.Signature)">Signature (pattern in one event)</option>
-                                    <option value="1" data-sources="0 1" selected="@(Model.Kind == RuleKind.Threshold)">Threshold (many events from one IP)</option>
+                                    <option value="0" data-sources="0 1 2" selected="@(Model.Kind == RuleKind.Signature)">Signature (pattern in one event)</option>
+                                    <option value="1" data-sources="0 1 2" selected="@(Model.Kind == RuleKind.Threshold)">Threshold (many events from one IP)</option>
                                     <option value="3" data-sources="1" selected="@(Model.Kind == RuleKind.DistinctCount)">Distinct count (scan detection)</option>
                                     <option value="2" data-sources="0" selected="@(Model.Kind == RuleKind.Anomaly)">Anomaly (Isolation Forest)</option>
                                     <option value="4" data-sources="0" selected="@(Model.Kind == RuleKind.Analyzer)">Analyser (reads every parameter)</option>
@@ -84,6 +85,12 @@
                                             <option value="@((int)a)" selected="@(Model.AttackType == a)">@Format.AttackLabel(a)</option>
                                         }
                                     </optgroup>
+                                    <optgroup label="Windows">
+                                        @foreach (var a in Enum.GetValues<AttackType>().Where(a => Format.SourceOf(a) == LogSource.WindowsEvent))
+                                        {
+                                            <option value="@((int)a)" selected="@(Model.AttackType == a)">@Format.AttackLabel(a)</option>
+                                        }
+                                    </optgroup>
                                 </select>
                             </div>
                             <div class="col-md-6">
@@ -100,12 +107,12 @@
                         </h2>
                         <div class="row g-3">
                             @* ---- Field + pattern (signature; optional filter on firewall threshold / distinct count) ---- *@
-                            <div class="col-md-6" data-show="w0 f0 f1 f3">
+                            <div class="col-md-6" data-show="w0 f0 f1 f3 x0 x1">
                                 <label asp-for="Field" class="form-label small">Field</label>
                                 <select asp-for="Field" class="form-select">
                                     @foreach (var f in Enum.GetValues<RuleField>())
                                     {
-                                        var src = RuleValidator.FirewallFields.Contains(f) ? "1" : RuleValidator.WebFields.Contains(f) ? "0" : null;
+                                        var src = f == RuleField.Message ? "1 2" : RuleValidator.FirewallFields.Contains(f) ? "1" : RuleValidator.WebFields.Contains(f) ? "0" : RuleValidator.WindowsFields.Contains(f) ? "2" : null;
                                         if (src is null) { continue; }
                                         <option value="@((int)f)" data-sources="@src" selected="@(Model.Field == f)">@Format.FieldLabel(f)</option>
                                     }
@@ -115,7 +122,7 @@
                                 Destination port = port scan (counted per target host), destination IP = network sweep.
                                 Replies to earlier connections are not counted.
                             </div>
-                            <div class="col-12" data-show="w0 f0 f1 f3">
+                            <div class="col-12" data-show="w0 f0 f1 f3 x0 x1">
                                 <label asp-for="Pattern" class="form-label small">Pattern (.NET regular expression)</label>
                                 <textarea asp-for="Pattern" rows="3" class="form-control font-monospace" maxlength="2000"></textarea>
                                 <div class="form-text" data-show="w0">
@@ -148,7 +155,7 @@
                             </div>
 
                             @* ---- Threshold (web and firewall) ---- *@
-                            <div class="col-md-4" data-show="w1 f1">
+                            <div class="col-md-4" data-show="w1 f1 x1">
                                 <label for="Threshold" class="form-label small">Threshold (events per IP)</label>
                                 <input asp-for="Threshold" class="form-control" />
                             </div>
@@ -157,7 +164,7 @@
                                 <label for="DistinctThreshold" class="form-label small">Different values (at least)</label>
                                 <input asp-for="Threshold" class="form-control" id="DistinctThreshold" min="2" />
                             </div>
-                            <div class="col-md-4" data-show="w1 f1 f3">
+                            <div class="col-md-4" data-show="w1 f1 f3 x1">
                                 <label asp-for="WindowSeconds" class="form-label small"></label>
                                 <input asp-for="WindowSeconds" class="form-control" />
                             </div>

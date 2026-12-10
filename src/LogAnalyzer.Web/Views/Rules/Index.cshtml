@@ -94,6 +94,10 @@
        aria-current="@(source == LogSource.Firewall ? "page" : null)">
         <i class="bi bi-bricks" aria-hidden="true"></i> Firewall <span class="lg-seg-count">@firewallCount</span>
     </a>
+    <a asp-action="Index" asp-route-source="windows" class="@(source == LogSource.WindowsEvent ? "active" : null)"
+       aria-current="@(source == LogSource.WindowsEvent ? "page" : null)">
+        <i class="bi bi-windows" aria-hidden="true"></i> Windows <span class="lg-seg-count">@ViewBag.WindowsCount</span>
+    </a>
 </nav>
 
 @if (Model.Count == 0)
@@ -146,7 +150,7 @@ else
                                         <div class="small text-body-secondary">@r.Description</div>
                                     }
                                     <div class="d-flex flex-wrap gap-1 mt-1">
-                                        <span class="lg-chip @sourceChip" title="Runs on @(firewall ? "firewall" : "web access") logs">
+                                        <span class="lg-chip @sourceChip" title="Runs on @Format.SourceLabel(r.AppliesTo).ToLowerInvariant() logs">
                                             <i class="bi @sourceIcon" aria-hidden="true"></i> @Format.SourceLabel(r.AppliesTo)
                                         </span>
                                         <span class="lg-chip">@Format.KindLabel(r.Kind)</span>
@@ -164,12 +168,12 @@ else
                                     <code class="text-break rule-pattern">@r.Pattern</code>
                                     break;
                                 case RuleKind.Threshold:
-                                    <div>At least <strong>@r.Threshold</strong> @(firewall ? "events" : "requests") from one IP in <strong>@r.WindowSeconds s</strong></div>
+                                    <div>At least <strong>@r.Threshold</strong> @(r.AppliesTo == LogSource.WebAccess ? "requests from one IP" : "events from one source") in <strong>@r.WindowSeconds s</strong></div>
                                     <div class="d-flex flex-wrap gap-1 mt-1">
                                         @if (r.MethodFilter is not null) { <span class="lg-chip">method @r.MethodFilter</span> }
                                         @if (r.StatusFilter is not null) { <span class="lg-chip">status @r.StatusFilter</span> }
                                         @if (r.PathPattern is not null) { <span class="lg-chip">@(firewall ? "message" : "path") <code>@r.PathPattern</code></span> }
-                                        @if (firewall && r.Pattern is not null) { <span class="lg-chip">@Format.FieldLabel(r.Field).ToLowerInvariant() <code>@r.Pattern</code></span> }
+                                        @if (r.AppliesTo != LogSource.WebAccess && r.Pattern is not null) { <span class="lg-chip">@Format.FieldLabel(r.Field).ToLowerInvariant() <code>@r.Pattern</code></span> }
                                     </div>
                                     break;
                                 case RuleKind.DistinctCount:
@@ -181,6 +185,14 @@ else
                                     {
                                         <div class="d-flex flex-wrap gap-1 mt-1"><span class="lg-chip">only <code>@r.Pattern</code></span></div>
                                     }
+                                    break;
+                                case RuleKind.Analyzer:
+                                    <div class="text-body-secondary">@LogAnalyzer.Web.Services.WebDetection.WebAnalyzers.Describe(r.Pattern)</div>
+                                    <div>Path, every parameter, user agent and referrer</div>
+                                    break;
+                                case RuleKind.External:
+                                    <div class="text-body-secondary">Reported by @r.Origin</div>
+                                    @if (r.Author is not null) { <div>Rule by @r.Author</div> }
                                     break;
                                 default:
                                     <div>Isolation Forest score at least <strong>@r.ScoreThreshold?.ToString("0.00")</strong></div>

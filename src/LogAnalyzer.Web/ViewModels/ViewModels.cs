@@ -63,8 +63,10 @@ public class LogFileDetailsViewModel
     /// <summary>Firewall files: filter by action and destination port.</summary>
     public FirewallAction? FwAction { get; set; }
     public int? DestinationPort { get; set; }
+    /// <summary>Windows files: filter by event id.</summary>
+    public int? EventId { get; set; }
     public int AlertCount { get; set; }
-    public bool Filtered => !string.IsNullOrWhiteSpace(Ip) || Status.HasValue || FwAction.HasValue || DestinationPort.HasValue;
+    public bool Filtered => !string.IsNullOrWhiteSpace(Ip) || Status.HasValue || FwAction.HasValue || DestinationPort.HasValue || EventId.HasValue;
 }
 
 public class EvaluationViewModel
@@ -260,6 +262,7 @@ public class RuleFormModel
     public void Normalize()
     {
         var firewall = AppliesTo == LogSource.Firewall;
+        var windows = AppliesTo == LogSource.WindowsEvent;
         Name = (Name ?? string.Empty).Trim();
         Description = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim();
         Pattern = string.IsNullOrWhiteSpace(Pattern) ? null : Pattern;
@@ -268,12 +271,12 @@ public class RuleFormModel
         PortFilter = string.IsNullOrWhiteSpace(PortFilter) ? null : PortFilter.Trim();
 
         // Signature rules always have a pattern; on firewall logs threshold / distinct-count rules may add one as a filter.
-        if (Kind is not (RuleKind.Signature or RuleKind.Analyzer) && !(firewall && Kind is RuleKind.Threshold or RuleKind.DistinctCount))
+        if (Kind is not (RuleKind.Signature or RuleKind.Analyzer) && !((firewall || windows) && Kind is RuleKind.Threshold or RuleKind.DistinctCount))
             Pattern = null;
         if (Kind is not (RuleKind.Threshold or RuleKind.DistinctCount))
             WindowSeconds = null;
         // HTTP filters only exist in web logs; on firewall logs a message filter is Field = Message + Pattern.
-        if (firewall || Kind != RuleKind.Threshold)
+        if (firewall || windows || Kind != RuleKind.Threshold)
         {
             MethodFilter = null;
             PathPattern = null;
@@ -296,7 +299,7 @@ public class RuleFormModel
         // A field the rule does not read falls back to the default of its log kind, so it is valid there.
         var rule = new DetectionRule { Kind = Kind, AppliesTo = AppliesTo, Pattern = Pattern };
         if (!LogAnalyzer.Web.Services.RuleValidator.UsesField(rule))
-            Field = firewall ? RuleField.Message : RuleField.Url;
+            Field = windows ? RuleField.EventData : firewall ? RuleField.Message : RuleField.Url;
     }
 
     /// <summary>

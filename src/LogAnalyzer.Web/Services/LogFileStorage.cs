@@ -14,7 +14,7 @@ public sealed class LogFileStorage(IWebHostEnvironment env)
         fileName.EndsWith(".gz", StringComparison.OrdinalIgnoreCase);
 
     public string GetPath(LogFile file) =>
-        Path.Combine(Root, file.Id + (IsGzip(file.FileName) ? ".log.gz" : ".log"));
+        Path.Combine(Root, file.Id + (IsGzip(file.FileName) ? ".log.gz" : Windows.EvtxFile.IsEvtx(file.FileName) ? ".evtx" : ".log"));
 
     public async Task SaveAsync(LogFile file, IFormFile upload, CancellationToken ct)
     {

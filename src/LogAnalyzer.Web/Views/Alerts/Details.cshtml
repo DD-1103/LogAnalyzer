@@ -380,6 +380,10 @@
 {
     <partial name="_FirewallEvents" model="new FirewallEventsViewModel(Model.Evidence, a.LogFileId)" />
 }
+else if (a.LogFile?.Source == LogSource.WindowsEvent)
+{
+    <partial name="_WindowsEvents" model="Model.Evidence" />
+}
 else
 {
 <div class="table-responsive">

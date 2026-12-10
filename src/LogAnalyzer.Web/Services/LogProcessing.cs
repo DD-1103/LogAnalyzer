@@ -389,6 +389,9 @@ public sealed class LogProcessingWorker(
         await threatIntelQueue.EnqueueAsync(id, ct);
     }
 
+    /// <summary>Longest line of a Windows event export (script blocks, base64 command lines).</summary>
+    private const int EventLineLength = 256 * 1024;
+
     private static BoundedLineReader OpenReader(FileStream fileStream, string fileName, ProcessingOptions limits)
     {
         Stream input = fileStream;
@@ -401,7 +404,13 @@ public sealed class LogProcessingWorker(
                 $"The file expands to more than {Helpers.Format.Bytes(cap)} when decompressed. " +
                 "It is too large or not a normal log file (gzip bomb).");
         }
-        return new BoundedLineReader(new StreamReader(input), limits.MaxLineLength);
+        // Windows event logs and JSON arrays become one JSON object per line; single events can be long (scripts).
+        if (Windows.EvtxFile.IsEvtx(fileName))
+            return new BoundedLineReader(new Windows.LinesReader(Windows.EvtxFile.ReadLines(fileStream.Name)), EventLineLength);
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        if (extension == ".json" && Windows.LinesReader.IsJsonArray(fileStream))
+            return new BoundedLineReader(new Windows.LinesReader(Windows.LinesReader.JsonArray(fileStream)), EventLineLength);
+        return new BoundedLineReader(new StreamReader(input), extension is ".json" or ".jsonl" or ".csv" ? EventLineLength : limits.MaxLineLength);
     }
 
     /// <summary>Format of the first lines of the file (see <see cref="LogImport.DetectAsync"/>), null when none fits.</summary>
