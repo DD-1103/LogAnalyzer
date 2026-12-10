@@ -1,0 +1,154 @@
+@model IncidentViewModel
+@{
+    var i = Model.Incident;
+    ViewData["Title"] = "Incident " + i.Entity;
+    var reached = (i.Tactics ?? "").Split(", ", StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/views-b.css" asp-append-version="true" />
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Incidents</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@i.Entity</li>
+    </ol>
+</nav>
+
+<header class="lg-page-header">
+    <div>
+        <h1 class="lg-title text-break">@i.Title</h1>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <span class="badge @Format.SeverityBadge(i.Severity)">Risk @i.RiskScore of 100</span>
+            <span class="badge @Format.IncidentStatusBadge(i.Status)">@i.Status</span>
+            <span class="lg-chip">@i.AlertCount alerts</span>
+            @if (i.AssignedTo is not null)
+            {
+                <span class="lg-chip"><i class="bi bi-person" aria-hidden="true"></i> @NotificationService.DisplayName(i.AssignedTo)</span>
+            }
+        </div>
+    </div>
+</header>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h2 class="h6">Attack stages <span class="text-body-secondary small">(MITRE ATT&amp;CK)</span></h2>
+        <ol class="lg-killchain">
+            @foreach (var t in AttackCatalog.TacticOrder.Where(t => t != "Resource Development" && t != "Collection"))
+            {
+                <li class="@(reached.Contains(t) ? "is-reached" : null)">@t<span class="visually-hidden">@(reached.Contains(t) ? " (seen)" : " (not seen)")</span></li>
+            }
+        </ol>
+        @if (!string.IsNullOrEmpty(i.Techniques))
+        {
+            <div class="d-flex flex-wrap gap-1 mt-3">
+                @foreach (var t in i.Techniques.Split(", ", StringSplitOptions.RemoveEmptyEntries))
+                {
+                    <span class="lg-chip">@AttackCatalog.Describe(t)</span>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <h2 class="lg-section-title">What happened</h2>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Alert</th>
+                        <th>Severity</th>
+                        <th>Outcome</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Alerts)
+                    {
+                        <tr>
+                            <td class="small">@a.FirstSeen.ToString("dd/MM HH:mm:ss")</td>
+                            <td class="text-break">
+                                <a asp-controller="Alerts" asp-action="Details" asp-route-id="@a.Id" class="fw-semibold">@a.Rule?.Name</a>
+                                <div class="small text-body-secondary">@a.EventCount.ToString("N0") events in @a.LogFile?.FileName</div>
+                                @if (a.OutcomeNote is not null)
+                                {
+                                    <div class="small">@a.OutcomeNote</div>
+                                }
+                            </td>
+                            <td><span class="badge @Format.SeverityBadge(a.Severity)">@a.Severity</span></td>
+                            <td>
+                                @if (a.Outcome != AttackOutcome.Unknown)
+                                {
+                                    <span class="badge @Format.OutcomeBadge(a.Outcome)">@Format.OutcomeLabel(a.Outcome)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-body-secondary">-</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h2 class="h6">@(i.EntityKind == "Ip" ? "Attacker" : "Computer")</h2>
+                <dl class="row lg-kv mb-0 mx-0">
+                    <dt class="col-sm-4">@(i.EntityKind == "Ip" ? "Address" : "Name")</dt>
+                    <dd class="col-sm-8 font-monospace text-break">@i.Entity</dd>
+                    @if (Model.IpInfo?.CountryName is not null)
+                    {
+                        <dt class="col-sm-4">Location</dt>
+                        <dd class="col-sm-8">@string.Join(", ", new[] { Model.IpInfo.City, Model.IpInfo.CountryName }.Where(x => !string.IsNullOrEmpty(x)))</dd>
+                    }
+                    <dt class="col-sm-4">First seen</dt>
+                    <dd class="col-sm-8">@i.FirstSeen.ToString("dd/MM/yyyy HH:mm:ss")</dd>
+                    <dt class="col-sm-4">Last seen</dt>
+                    <dd class="col-sm-8">@i.LastSeen.ToString("dd/MM/yyyy HH:mm:ss")</dd>
+                </dl>
+                @if (i.EntityKind == "Ip")
+                {
+                    <a asp-controller="ThreatIntel" asp-action="Lookup" asp-route-q="@i.Entity" class="btn btn-sm btn-outline-secondary mt-3"><i class="bi bi-globe2" aria-hidden="true"></i> Threat intel</a>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h6">Handling</h2>
+                @if (Model.CanEdit)
+                {
+                    <form asp-action="Update" asp-route-id="@i.Id" method="post">
+                        <div class="mb-3">
+                            <label class="form-label small" for="status">Status</label>
+                            <select id="status" name="status" class="form-select">
+                                @foreach (var s in Enum.GetValues<IncidentStatus>())
+                                {
+                                    <option value="@s" selected="@(s == i.Status)">@s</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small" for="notes">Notes</label>
+                            <textarea id="notes" name="notes" rows="4" maxlength="4000" class="form-control">@i.Notes</textarea>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="assignToMe" name="assignToMe" value="true" checked="@(i.AssignedToId is null)" />
+                            <label class="form-check-label" for="assignToMe">Assign to me</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check2" aria-hidden="true"></i> Save</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-break mb-2">@(i.Notes ?? "No notes yet.")</p>
+                    <p class="small text-body-secondary mb-0">SOC 2 analysts work on incidents.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

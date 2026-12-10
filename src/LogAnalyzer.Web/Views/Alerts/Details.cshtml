@@ -60,9 +60,30 @@
                 <h2 class="h6">Details</h2>
                 <dl class="row lg-kv mb-0 mx-0">
                     <dt class="col-sm-4">Attack type</dt>
-                    <dd class="col-sm-8">@Format.AttackLabel(a.AttackType)</dd>
+                    <dd class="col-sm-8">
+                        @Format.AttackLabel(a.AttackType)
+                        @if (a.Technique is not null)
+                        {
+                            <div class="small text-body-secondary">@a.Tactic: @string.Join(", ", a.Technique.Split(',').Select(LogAnalyzer.Web.Services.AttackCatalog.Describe)) (MITRE ATT&amp;CK)</div>
+                        }
+                    </dd>
 
-                    <dt class="col-sm-4">Source IP</dt>
+                    @if (a.Outcome != AttackOutcome.Unknown)
+                    {
+                        <dt class="col-sm-4">Did it work?</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge @Format.OutcomeBadge(a.Outcome)">@Format.OutcomeLabel(a.Outcome)</span>
+                            <div class="small">@a.OutcomeNote</div>
+                        </dd>
+                    }
+
+                    @if (a.IncidentId is int incidentId)
+                    {
+                        <dt class="col-sm-4">Incident</dt>
+                        <dd class="col-sm-8"><a asp-controller="Incidents" asp-action="Details" asp-route-id="@incidentId">Show all alerts of this case</a></dd>
+                    }
+
+                    <dt class="col-sm-4">@(a.LogFile?.Source == LogSource.WindowsEvent ? "Source" : "Source IP")</dt>
                     <dd class="col-sm-8">
                         <span class="font-monospace">@a.SourceIp</span>
                         <a asp-action="Index" asp-route-ip="@a.SourceIp" class="small ms-2">other alerts from this IP</a>
@@ -89,6 +110,10 @@
                     <dd class="col-sm-8">
                         @a.Rule?.Name
                         <div class="small text-body-secondary">@a.Rule?.Description</div>
+                        @if (a.RuleAuthor is not null)
+                        {
+                            <div class="small text-body-secondary">Rule by @a.RuleAuthor</div>
+                        }
                     </dd>
 
                     @if (a.Score is double anomalyScore)

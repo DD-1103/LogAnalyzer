@@ -128,7 +128,13 @@ else
                             <a asp-action="Details" asp-route-id="@a.Id" class="fw-semibold">@a.Title</a>
                             <div class="small text-body-secondary">@a.LogFile?.FileName</div>
                         </td>
-                        <td><span class="lg-chip">@Format.AttackLabel(a.AttackType)</span></td>
+                        <td>
+                            <span class="lg-chip">@Format.AttackLabel(a.AttackType)</span>
+                            @if (a.Outcome is AttackOutcome.Successful or AttackOutcome.PossiblySuccessful or AttackOutcome.Blocked)
+                            {
+                                <span class="badge @Format.OutcomeBadge(a.Outcome)" title="@a.OutcomeNote">@Format.OutcomeLabel(a.Outcome)</span>
+                            }
+                        </td>
                         <td class="font-monospace">@a.SourceIp</td>
                         <td class="text-end">@a.EventCount.ToString("N0")</td>
                         <td class="small text-nowrap">@a.LastSeen.ToString("dd/MM/yyyy HH:mm:ss")</td>

@@ -51,6 +51,15 @@ public record TopIp(string Ip, string? CountryCode, string? Country, string? Cit
 public record MapPoint(string Ip, double Lat, double Lon, string? Country, string? City,
     int Alerts, int Events, string Severity);
 
+public class IncidentViewModel
+{
+    public required Incident Incident { get; set; }
+    public List<Alert> Alerts { get; set; } = [];
+    public IpInfo? IpInfo { get; set; }
+    /// <summary>SOC 2 analysts and administrators.</summary>
+    public bool CanEdit { get; set; }
+}
+
 public class LogFileDetailsViewModel
 {
     public required LogFile File { get; set; }

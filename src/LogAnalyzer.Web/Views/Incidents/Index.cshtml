@@ -1,0 +1,75 @@
+@model List<Incident>
+@{
+    ViewData["Title"] = "Incidents";
+    var view = (string)ViewBag.View;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/views-b.css" asp-append-version="true" />
+}
+
+<header class="lg-page-header">
+    <div>
+        <h1 class="lg-title">Incidents</h1>
+        <p class="lg-subtitle">
+            Alerts of the same attacker or computer, from all web, firewall and Windows logs, joined into one case.
+            The risk score combines severity, attack stages and signs that the attack worked.
+        </p>
+    </div>
+</header>
+
+<nav class="lg-segmented mb-3" aria-label="Filter incidents">
+    <a asp-route-view="open" class="@(view == "open" ? "active" : null)" aria-current="@(view == "open" ? "page" : null)">Open</a>
+    <a asp-route-view="closed" class="@(view == "closed" ? "active" : null)" aria-current="@(view == "closed" ? "page" : null)">Closed</a>
+    <a asp-route-view="all" class="@(view == "all" ? "active" : null)" aria-current="@(view == "all" ? "page" : null)">All</a>
+</nav>
+
+@if (Model.Count == 0)
+{
+    <div class="lg-panel lg-empty">
+        <i class="bi bi-diagram-3" aria-hidden="true"></i>
+        <p class="mb-0">@(view == "closed" ? "No closed incidents." : "No incidents. They appear when several alerts point to the same attacker.")</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Risk</th>
+                    <th>Incident</th>
+                    <th>Attack stages</th>
+                    <th class="text-end">Alerts</th>
+                    <th>Last seen</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var i in Model)
+                {
+                    <tr>
+                        <td><span class="badge @Format.SeverityBadge(i.Severity)">@i.RiskScore @i.Severity</span></td>
+                        <td class="text-break"><a asp-action="Details" asp-route-id="@i.Id" class="fw-semibold">@i.Title</a></td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var t in (i.Tactics ?? "").Split(", ", StringSplitOptions.RemoveEmptyEntries))
+                                {
+                                    <span class="lg-chip">@t</span>
+                                }
+                            </div>
+                        </td>
+                        <td class="text-end">@i.AlertCount</td>
+                        <td class="small">@i.LastSeen.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <span class="badge @Format.IncidentStatusBadge(i.Status)">@i.Status</span>
+                            @if (i.AssignedTo is not null)
+                            {
+                                <span class="d-block small text-body-secondary">@NotificationService.DisplayName(i.AssignedTo)</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

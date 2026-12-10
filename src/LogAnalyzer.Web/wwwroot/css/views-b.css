@@ -278,3 +278,8 @@ a.lg-hub-title:hover { text-decoration: underline; text-underline-offset: 2px; }
 .lg-format-list li { break-inside: avoid; padding: .1rem 0; color: var(--lg-text-2); }
 .lg-format-list .bi { color: var(--lg-text-3); margin-right: .3rem; }
 .lg-fw-table td { vertical-align: top; }
+
+/* Incident: the stages of an attack in order; the ones that were seen stand out */
+.lg-killchain { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+.lg-killchain li { padding: .45rem .6rem; border-radius: .6rem; font-size: .8rem; text-align: center; color: var(--lg-text-2); border: 1px solid var(--lg-hairline); }
+.lg-killchain li.is-reached { color: rgb(var(--lg-red-ink-rgb)); background: rgba(var(--lg-red-rgb), .14); border-color: rgba(var(--lg-red-rgb), .4); font-weight: 600; }

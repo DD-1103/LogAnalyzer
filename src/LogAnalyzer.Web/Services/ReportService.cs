@@ -172,6 +172,10 @@ public sealed class ReportService(AppDbContext db)
                             if (a.OriginalSeverity is not null)
                                 box.Item().Text(a.SeverityNote ?? $"Severity lowered from {a.OriginalSeverity}").Italic();
 
+                            if (a.Technique is not null)
+                                box.Item().Text($"MITRE ATT&CK: {a.Tactic}, {a.Technique}");
+                            if (a.Outcome != AttackOutcome.Unknown)
+                                box.Item().Text($"Outcome: {Helpers.Format.OutcomeLabel(a.Outcome)}. {a.OutcomeNote}");
                             if (!string.IsNullOrWhiteSpace(a.Details))
                                 box.Item().Text($"Why: {a.Details}");
 
