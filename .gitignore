@@ -7,6 +7,8 @@ App_Data/
 *.log
 !samples/*.log
 !samples/firewall/*.log
+!samples/web/*.log
+!samples/windows/*
 
 # Claude Code agent worktrees
 .claude/worktrees/

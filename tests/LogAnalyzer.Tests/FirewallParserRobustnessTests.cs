@@ -45,7 +45,7 @@ public class FirewallParserRobustnessTests
     [InlineData("time=2026-11-21T10:00:00Z level=info client_ip=203.0.113.5 server_ip=10.0.0.5 method=GET path=/ status=200")]
     [InlineData("the quick brown fox jumps over the lazy dog = 12 src maybe, dst maybe not")]
     public void Web_logs_in_json_or_logfmt_and_random_text_are_not_firewall_logs(string line) =>
-        Assert.Null(Detect(line, line, line).Format);
+        Assert.NotEqual(LogSource.Firewall, Detect(line, line, line).Format?.Source);
 
     [Theory]
     [InlineData("cef", "Nov 21 10:00:00 fw CEF:0|Fortinet|FortiGate|7|1|deny|5|src=203.0.113.5 dst=10.0.0.5 dpt=22 act=deny devid=F logid=1 type=traffic")]

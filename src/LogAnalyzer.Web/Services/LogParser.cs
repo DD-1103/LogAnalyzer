@@ -161,9 +161,10 @@ public interface ILogParser
 /// </summary>
 public sealed partial class CombinedLogParser : ILogParser
 {
-    // Quoted fields allow escaped quotes (\") which attackers often put in user agents.
+    // Optional "vhost:port " in front (Apache vhost_combined), an X-Forwarded-For list as the first field or after the
+    // user agent (nginx "main"). Quoted fields allow escaped quotes (\") which attackers often put in user agents.
     [GeneratedRegex(
-        @"^(?<ip>\S+)\s+\S+\s+\S+\s+\[(?<time>[^\]]+)\]\s+""(?<req>(?:[^""\\]|\\.)*)""\s+(?<status>[0-9]{3})\s+(?<size>\S+)(?:\s+""(?<ref>(?:[^""\\]|\\.)*)""\s+""(?<ua>(?:[^""\\]|\\.)*)"")?",
+        @"^(?:[\w.-]+(?::\d+)?\s+(?=[0-9a-fA-F.:]{3,45}\s))?(?<ip>[^\s,]+(?:,\s*[^\s,]+)*)\s+\S+\s+\S+\s+\[(?<time>[^\]]+)\]\s+""(?<req>(?:[^""\\]|\\.)*)""\s+(?<status>[0-9]{3})\s+(?<size>\S+)(?:\s+""(?<ref>(?:[^""\\]|\\.)*)""\s+""(?<ua>(?:[^""\\]|\\.)*)""(?:\s+""(?<xff>[0-9a-fA-F:., ]{3,200})"")?)?",
         RegexOptions.CultureInvariant)]
     private static partial Regex LineRegex();
 
@@ -182,12 +183,14 @@ public sealed partial class CombinedLogParser : ILogParser
         if (!TryParseTime(m.Groups["time"].Value, out var timestamp))
             return false;
 
-        var (method, url, protocol) = SplitRequest(m.Groups["req"].Value);
+        var (method, url, protocol) = LogFormats.WebLog.SplitRequest(m.Groups["req"].Value);
+        var first = m.Groups["ip"].Value;
 
         long? size = long.TryParse(m.Groups["size"].Value, out var s) ? s : null;
 
         result = new ParsedLine(
-            ClientIp: IpAddressPolicy.Canonical(m.Groups["ip"].Value),
+            ClientIp: first.Contains(',') ? LogFormats.WebLog.Client("-", first)
+                : m.Groups["xff"].Success ? LogFormats.WebLog.Client(first, m.Groups["xff"].Value) : IpAddressPolicy.Canonical(first),
             Timestamp: timestamp,
             Method: method,
             Url: url,
@@ -211,18 +214,6 @@ public sealed partial class CombinedLogParser : ILogParser
         }
         return DateTimeOffset.TryParseExact(v, TimeFormats, CultureInfo.InvariantCulture,
             DateTimeStyles.None, out timestamp);
-    }
-
-    // Scanners often send malformed request lines, so don't assume "METHOD URL PROTOCOL".
-    private static (string Method, string Url, string? Protocol) SplitRequest(string request)
-    {
-        var parts = request.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length switch
-        {
-            3 => (parts[0], parts[1], parts[2]),
-            2 => (parts[0], parts[1], null),
-            _ => ("-", request, null)
-        };
     }
 
     private static string? NullIfDash(Group g) =>
