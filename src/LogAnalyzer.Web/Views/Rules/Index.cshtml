@@ -12,6 +12,8 @@
         RuleKind.Signature => ("bi-fingerprint", "lg-tint-indigo"),
         RuleKind.Threshold => ("bi-speedometer2", "lg-tint-orange"),
         RuleKind.DistinctCount => ("bi-diagram-3", "lg-tint-red"),
+        RuleKind.Sigma => ("bi-braces", "lg-tint-blue"),
+        RuleKind.External => ("bi-box-arrow-in-down", "lg-tint-gray"),
         _ => ("bi-stars", "lg-tint-teal")
     };
 }
@@ -24,7 +26,7 @@
     <div>
         <h1 class="lg-title">Detection rules</h1>
         <p class="lg-subtitle">
-            @enabled of @total rules are on. Web rules run on access logs, firewall rules on firewall logs.
+            @enabled of @total rules are on. Each rule runs on its own kind of log.
             Signature rules match single events, threshold rules count events per source, distinct-count rules
             count different ports or hosts (scans), and the anomaly rule learns what normal web traffic looks like.
         </p>
@@ -68,6 +70,12 @@
                     <li>
                         <a class="dropdown-item" asp-action="Create" asp-route-kind="DistinctCount" asp-route-source="Firewall">
                             <i class="bi bi-diagram-3" aria-hidden="true"></i> Distinct count: port scan / network sweep
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider" /></li>
+                    <li>
+                        <a class="dropdown-item" asp-action="Sigma">
+                            <i class="bi bi-braces" aria-hidden="true"></i> Import Sigma rules
                         </a>
                     </li>
                 </ul>
@@ -189,6 +197,13 @@ else
                                 case RuleKind.Analyzer:
                                     <div class="text-body-secondary">@LogAnalyzer.Web.Services.WebDetection.WebAnalyzers.Describe(r.Pattern)</div>
                                     <div>Path, every parameter, user agent and referrer</div>
+                                    break;
+                                case RuleKind.Sigma:
+                                    <div class="text-body-secondary">Sigma rule@(r.Author is null ? "" : " by " + r.Author)</div>
+                                    @if (r.ReferenceUrl is not null && (r.ReferenceUrl.StartsWith("https://") || r.ReferenceUrl.StartsWith("http://")))
+                                    {
+                                        <a href="@r.ReferenceUrl" target="_blank" rel="noopener noreferrer" class="text-break">Background</a>
+                                    }
                                     break;
                                 case RuleKind.External:
                                     <div class="text-body-secondary">Reported by @r.Origin</div>

@@ -1,0 +1,118 @@
+# Sigma rules written for LogAnalyzer: Rules > New rule > Import Sigma rules.
+title: Unusual HTTP Methods
+id: 6b1f5b0e-8f6e-4d0b-9c9e-0a51c7a10001
+status: test
+description: Methods that ordinary web sites do not use. TRACE and TRACK show request headers, CONNECT looks for an open proxy, the others probe for WebDAV.
+author: LogAnalyzer
+references:
+  - https://owasp.org/www-project-web-security-testing-guide/
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: [TRACE, TRACK, DEBUG, CONNECT, PROPFIND, PROPPATCH, MKCOL, MOVE, COPY, SEARCH]
+  condition: selection
+level: low
+tags:
+  - attack.reconnaissance
+  - attack.t1595
+---
+title: Successful Upload or Deletion of a Web File
+id: 6b1f5b0e-8f6e-4d0b-9c9e-0a51c7a10002
+status: test
+description: PUT or DELETE of a page or script answered with success. REST APIs do this normally, so paths under /api/ are left out.
+author: LogAnalyzer
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method:
+      - PUT
+      - DELETE
+    sc-status|startswith: '2'
+    cs-uri-stem|endswith:
+      - .php
+      - .jsp
+      - .asp
+      - .aspx
+      - .html
+      - .txt
+  filter_api:
+    cs-uri-stem|contains: /api/
+  condition: selection and not 1 of filter_*
+level: high
+tags:
+  - attack.persistence
+  - attack.t1505.003
+---
+title: IIS Short File Name Enumeration
+id: 6b1f5b0e-8f6e-4d0b-9c9e-0a51c7a10003
+status: test
+description: Requests with ~1 in the path guess file names on IIS servers.
+author: LogAnalyzer
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|re: '~[0-9](\.|/|\*)'
+  condition: selection
+level: medium
+tags:
+  - attack.reconnaissance
+  - attack.t1595.003
+---
+title: Remote Desktop Logon from the Internet
+id: 6b1f5b0e-8f6e-4d0b-9c9e-0a51c7a10004
+status: test
+description: A successful remote desktop logon whose source is not an internal address.
+author: LogAnalyzer
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    LogonType: 10
+  filter_internal:
+    IpAddress|cidr:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 127.0.0.0/8
+      - ::1/128
+  filter_none:
+    IpAddress:
+      - null
+      - '-'
+  condition: selection and not 1 of filter_*
+level: high
+tags:
+  - attack.lateral_movement
+  - attack.t1021.001
+---
+title: Hidden or Encoded PowerShell
+id: 6b1f5b0e-8f6e-4d0b-9c9e-0a51c7a10005
+status: test
+description: PowerShell started with a hidden window or an encoded command.
+author: LogAnalyzer
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_image:
+    Image|endswith:
+      - \powershell.exe
+      - \pwsh.exe
+  selection_hidden:
+    CommandLine|contains|windash:
+      - ' -w hidden'
+      - ' -windowstyle hidden'
+  selection_encoded:
+    CommandLine|contains|windash:
+      - ' -enc '
+      - ' -encodedcommand '
+  condition: selection_image and 1 of selection_hidden or selection_image and selection_encoded
+level: high
+tags:
+  - attack.execution
+  - attack.t1059.001

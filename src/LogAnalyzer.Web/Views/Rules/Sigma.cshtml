@@ -1,0 +1,96 @@
+@model SigmaFormModel
+@{
+    var editing = Model.Id is not null;
+    ViewData["Title"] = editing ? "Edit " + Model.Name : "Import Sigma rules";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/views-c.css" asp-append-version="true" />
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Rules</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@(editing ? Model.Name : "Import Sigma rules")</li>
+    </ol>
+</nav>
+
+<header class="lg-page-header">
+    <div>
+        <h1 class="lg-title text-break">@(editing ? Model.Name : "Import Sigma rules")</h1>
+        <p class="lg-subtitle">
+            Sigma is the open rule format that Chainsaw, Hayabusa and most SOC teams use. Rules for web server,
+            firewall and Windows logs work here, for example from the SigmaHQ collection.
+        </p>
+    </div>
+</header>
+
+<div asp-validation-summary="All" class="alert alert-danger lg-validation small mb-4"></div>
+
+@if (Model.Results.Count > 0)
+{
+    var added = Model.Results.Count(r => r.Added);
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h6">@added of @Model.Results.Count rules imported</h2>
+            @if (added > 0)
+            {
+                <p class="small text-body-secondary">They run on new uploads. Use <em>Re-run detection</em> on a log file to apply them to existing data.</p>
+            }
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Rule</th>
+                            <th>Result</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Results)
+                        {
+                            <tr>
+                                <td class="text-break">@r.Title</td>
+                                <td><span class="badge @(r.Added ? "text-bg-success" : "text-bg-secondary")">@(r.Added ? "Imported" : "Skipped")</span></td>
+                                <td class="small text-break">@r.Message</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<form asp-action="Sigma" method="post" enctype="multipart/form-data">
+    <input type="hidden" asp-for="Id" />
+    <div class="card">
+        <div class="card-body">
+            @if (!editing)
+            {
+                <div class="mb-4">
+                    <label class="form-label small" for="files">Rule files (.yml)</label>
+                    <input type="file" id="files" name="files" class="form-control" accept=".yml,.yaml" multiple />
+                    <div class="form-text">Up to @LogAnalyzer.Web.Services.Sigma.SigmaRules.MaxRules rules at once; several files can be selected together.</div>
+                </div>
+            }
+            <div class="mb-3">
+                <label asp-for="Yaml" class="form-label small">@(editing ? "Rule (YAML)" : "Or paste rules here (separate several with a line ---)")</label>
+                <textarea asp-for="Yaml" rows="@(editing ? 24 : 10)" class="form-control font-monospace" spellcheck="false"></textarea>
+            </div>
+            <details class="mb-3 small">
+                <summary>What works and what does not</summary>
+                <ul class="mt-2 mb-0">
+                    <li>Works: field conditions, keyword lists, wildcards, <code>contains</code>, <code>startswith</code>, <code>endswith</code>, <code>all</code>,
+                        <code>re</code>, <code>base64</code>, <code>base64offset</code>, <code>windash</code>, <code>cidr</code>, <code>lt/gt</code>, <code>exists</code>,
+                        <code>neq</code>, <code>cased</code>, <code>fieldref</code>, and conditions with and / or / not / 1 of / all of.</li>
+                    <li>Does not work: rules that count events (<code>timeframe</code>, correlation) and rules for Linux, cloud or other logs.</li>
+                    <li>The author of a rule stays visible on its alerts, as the Detection Rule License asks.</li>
+                </ul>
+            </details>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check2" aria-hidden="true"></i> @(editing ? "Save rule" : "Import")</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">@(Model.Results.Count > 0 ? "Back to the rules" : "Cancel")</a>
+            </div>
+        </div>
+    </div>
+</form>

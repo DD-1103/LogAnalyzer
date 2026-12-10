@@ -104,7 +104,7 @@ public static class RuleValidator
     /// Rejects patterns that are too slow on adversarial input (ReDoS). The engine also has a 250 ms timeout
     /// per match, but a slow rule would still make every log file take far longer to analyse.
     /// </summary>
-    private static void CheckBacktracking(string? pattern, string label, List<string> errors)
+    internal static void CheckBacktracking(string? pattern, string label, List<string> errors)
     {
         if (string.IsNullOrWhiteSpace(pattern))
             return;
@@ -174,6 +174,8 @@ public sealed class RuleTester(AppDbContext db, AnomalyDetector anomaly)
         {
             result.Errors.Add(rule.AppliesTo == LogSource.Firewall
                 ? "This rule runs on firewall logs: choose a firewall log file to test it."
+                : rule.AppliesTo == LogSource.WindowsEvent
+                ? "This rule runs on Windows event logs: choose a Windows event log file to test it."
                 : "This rule runs on web access logs: choose a web access log file to test it.");
             return result;
         }
@@ -194,7 +196,13 @@ public sealed class RuleTester(AppDbContext db, AnomalyDetector anomaly)
                 Action = e.Action,
                 EventType = e.EventType,
                 RuleName = e.RuleName,
-                ThreatName = e.ThreatName
+                ThreatName = e.ThreatName,
+                Device = e.Device,
+                EventId = e.EventId,
+                Channel = e.Channel,
+                Provider = e.Provider,
+                UserName = e.UserName,
+                FieldsJson = e.Fields
             })
             .AsAsyncEnumerable();
 
@@ -253,6 +261,9 @@ public sealed class RuleTester(AppDbContext db, AnomalyDetector anomaly)
         PathPattern = r.PathPattern,
         StatusFilter = r.StatusFilter,
         ScoreThreshold = r.ScoreThreshold,
+        Definition = r.Definition,
+        ExternalId = r.ExternalId,
+        Origin = r.Origin,
         AppliesTo = r.AppliesTo,
         ActionFilter = r.ActionFilter,
         PortFilter = r.PortFilter,

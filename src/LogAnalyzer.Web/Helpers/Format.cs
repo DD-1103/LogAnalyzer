@@ -87,7 +87,7 @@ public static class Format
         AttackType.Malware => "Malware",
         AttackType.DefenseEvasion => "Defense evasion",
         AttackType.Discovery => "Discovery",
-        AttackType.ExternalDetection => "Tool detection",
+        AttackType.ExternalDetection => "Other detection",
         _ => type.ToString()
     };
 

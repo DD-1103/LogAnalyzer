@@ -108,11 +108,12 @@ public static partial class ExternalRules
                 "low" or "informational" or "info" => Severity.Low,
                 _ => Severity.Medium
             },
-            AttackType = Type(t, title.ToLowerInvariant())
+            AttackType = AttackTypeOf(t, title.ToLowerInvariant())
         };
     }
 
-    private static AttackType Type(string tags, string title)
+    /// <summary>The attack type that fits the ATT&amp;CK tags and the title (both lower case) of a Windows rule.</summary>
+    public static AttackType AttackTypeOf(string tags, string title)
     {
         bool Any(params ReadOnlySpan<string> words)
         {

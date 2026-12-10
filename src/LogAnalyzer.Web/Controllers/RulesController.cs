@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using LogAnalyzer.Web.Data;
+using LogAnalyzer.Web.Helpers;
 using LogAnalyzer.Web.Models;
 using LogAnalyzer.Web.Services;
+using LogAnalyzer.Web.Services.Sigma;
 using LogAnalyzer.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -98,7 +100,9 @@ public class RulesController(AppDbContext db, IAuditLog audit, ILogger<RulesCont
         var rule = await db.DetectionRules.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
         if (rule is null)
             return NotFound();
-        if (rule.Kind is RuleKind.External or RuleKind.Sigma)
+        if (rule.Kind == RuleKind.Sigma)
+            return RedirectToAction(nameof(Sigma), new { id });
+        if (rule.Kind == RuleKind.External)
         {
             TempData["Error"] = "This rule comes from an imported file and cannot be edited. You can turn it on or off.";
             return RedirectToAction(nameof(Index));
@@ -158,6 +162,98 @@ public class RulesController(AppDbContext db, IAuditLog audit, ILogger<RulesCont
             TempData["Success"] = $"Rule \"{existing.Name}\" saved. Re-run detection on a log file to apply the change to existing data.";
         }
         return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>Import page for Sigma rules; with an id, the YAML of that rule.</summary>
+    [HttpGet]
+    [Authorize(Roles = Roles.Admin)]
+    public async Task<IActionResult> Sigma(int? id, CancellationToken ct)
+    {
+        if (id is null)
+            return View(new SigmaFormModel());
+        var rule = await db.DetectionRules.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id && r.Kind == RuleKind.Sigma, ct);
+        return rule is null ? NotFound() : View(new SigmaFormModel { Id = id, Name = rule.Name, Yaml = rule.Definition });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.Admin)]
+    [RequestSizeLimit(MaxSigmaBytes * 2)]
+    public async Task<IActionResult> Sigma(SigmaFormModel model, List<IFormFile> files, CancellationToken ct)
+    {
+        if (model.Id is not null)
+            return await SaveSigmaAsync(model, ct);
+
+        var text = new System.Text.StringBuilder(model.Yaml);
+        if (files.Sum(f => f.Length) > MaxSigmaBytes)
+            ModelState.AddModelError(string.Empty, "The files are larger than 4 MB together.");
+        else
+            foreach (var file in files)
+            {
+                using var reader = new StreamReader(file.OpenReadStream());
+                text.Append("\n---\n").Append(await reader.ReadToEndAsync(ct));
+            }
+        var items = ModelState.IsValid ? SigmaRules.Import(text.ToString()) : [];
+        if (ModelState.IsValid && items.Count == 0)
+            ModelState.AddModelError(string.Empty, "Choose rule files or paste a rule.");
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var existing = await db.DetectionRules.AsNoTracking().Select(r => new { r.Name, r.ExternalId }).ToListAsync(ct);
+        var names = existing.Select(r => r.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var ids = existing.Select(r => r.ExternalId).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var added = new List<string>();
+        foreach (var item in items)
+        {
+            if (item.Rule is null)
+                model.Results.Add((item.Title, false, item.Error ?? ""));
+            else if (item.Rule.ExternalId is { } externalId && !ids.Add(externalId) || !names.Add(item.Rule.Name))
+                model.Results.Add((item.Title, false, "A rule with this name or id is already here."));
+            else
+            {
+                db.DetectionRules.Add(item.Rule);
+                added.Add(item.Rule.Name);
+                var notes = new[] { $"{Format.SourceLabel(item.Rule.AppliesTo)}, {item.Rule.Severity}" }.Concat(item.Warnings);
+                model.Results.Add((item.Title, true, string.Join(". ", notes) + (item.Rule.IsEnabled ? "" : ". Turned off: marked as outdated by its author")));
+            }
+        }
+        await db.SaveChangesAsync(ct);
+        if (added.Count > 0)
+        {
+            var list = string.Join(", ", added);
+            await audit.WriteAsync("Rule.ImportSigma", $"{added.Count} rules", list.Length > 1900 ? list[..1900] : list, ct);
+            logger.LogInformation("User {User} imported {Count} Sigma rules", User.Identity?.Name, added.Count);
+        }
+        model.Yaml = null;
+        ModelState.Clear();
+        return View(model);
+    }
+
+    private const int MaxSigmaBytes = 4 * 1024 * 1024;
+
+    private async Task<IActionResult> SaveSigmaAsync(SigmaFormModel model, CancellationToken ct)
+    {
+        var rule = await db.DetectionRules.FirstOrDefaultAsync(r => r.Id == model.Id && r.Kind == RuleKind.Sigma, ct);
+        if (rule is null)
+            return NotFound();
+        model.Name = rule.Name;
+        var items = SigmaRules.Import(model.Yaml ?? "");
+        if (items.Count != 1 || items[0].Rule is not { } changed)
+            ModelState.AddModelError(string.Empty, items.Count == 1 ? items[0].Error ?? "" : "Enter exactly one rule.");
+        else if (await db.DetectionRules.AnyAsync(r => r.Id != rule.Id && r.Name == changed.Name, ct))
+            ModelState.AddModelError(string.Empty, "Another rule already has this name.");
+        else if (ModelState.IsValid)
+        {
+            (rule.Name, rule.Description, rule.Definition, rule.AppliesTo, rule.Field) = (changed.Name, changed.Description, changed.Definition, changed.AppliesTo, changed.Field);
+            (rule.Severity, rule.AttackType, rule.Author, rule.ReferenceUrl) = (changed.Severity, changed.AttackType, changed.Author, changed.ReferenceUrl);
+            (rule.Technique, rule.ExternalId) = (changed.Technique, changed.ExternalId);
+            await db.SaveChangesAsync(ct);
+            await audit.WriteAsync("Rule.Edit", rule.Name, "Sigma rule changed", ct);
+            logger.LogInformation("User {User} edited Sigma rule {Rule}", User.Identity?.Name, rule.Name);
+            TempData["Success"] = $"Rule \"{rule.Name}\" saved. Re-run detection on a log file to apply the change to existing data.";
+            return RedirectToAction(nameof(Index));
+        }
+        return View(nameof(Sigma), model);
     }
 
     [HttpPost]

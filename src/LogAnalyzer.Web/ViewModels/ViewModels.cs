@@ -51,6 +51,17 @@ public record TopIp(string Ip, string? CountryCode, string? Country, string? Cit
 public record MapPoint(string Ip, double Lat, double Lon, string? Country, string? City,
     int Alerts, int Events, string Severity);
 
+/// <summary>Import of Sigma rules, or the YAML of one imported rule.</summary>
+public class SigmaFormModel
+{
+    /// <summary>The rule being edited; null = import.</summary>
+    public int? Id { get; set; }
+    public string? Name { get; set; }
+    [StringLength(1024 * 1024)]
+    public string? Yaml { get; set; }
+    public List<(string Title, bool Added, string Message)> Results { get; set; } = [];
+}
+
 public class IncidentViewModel
 {
     public required Incident Incident { get; set; }
