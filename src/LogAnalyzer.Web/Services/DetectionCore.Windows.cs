@@ -12,6 +12,9 @@ public sealed partial class DetectionCore
     /// </summary>
     private void ProcessWindows(CompiledRule r, DetectionEvent e)
     {
+        // Chainsaw / Hayabusa already judged these events: their own (External) rules make the alerts.
+        if (e.EventType == "detection")
+            return;
         var value = FieldValue(r.Rule.Field, e);
         if (r.Rule.Kind == RuleKind.Signature)
         {

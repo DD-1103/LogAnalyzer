@@ -158,7 +158,7 @@ public sealed class WindowsEventJsonFormat : ILogFormat
         if (column("ExecutableInfo") is { Length: > 0 } exe)
             e.Data.TryAdd("ExecutableInfo", exe);
         var extra = new[] { "PayloadData1", "PayloadData2", "PayloadData3" }.Select(column).Where(v => !string.IsNullOrWhiteSpace(v));
-        var summary = string.Join(", ", new[] { column("MapDescription"), column("UserName") }.Concat(extra).Where(v => !string.IsNullOrWhiteSpace(v)));
+        var summary = string.Join(", ", new[] { column("MapDescription"), column("UserName") }.Concat(extra).Append(column("ExecutableInfo")).Where(v => !string.IsNullOrWhiteSpace(v)));
         return e with { Message = summary.Length == 0 ? null : summary };
     }
 

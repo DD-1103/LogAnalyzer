@@ -97,6 +97,7 @@ public class WindowsEventTests
         var external = events.Select(e => e.ThreatName!).Distinct().Select(t => ExternalRules.NewRule(tool, t, "high", "a", "attack.t1110")).ToList();
         var hits = Detect(events, external);
         Assert.Equal(5, hits.Count(h => h.Rule.StartsWith(char.ToUpperInvariant(tool[0]) + tool[1..] + ": ")));
+        Assert.Equal(5, hits.Count); // the app's own rules do not alert a second time
     }
 
     [Fact]

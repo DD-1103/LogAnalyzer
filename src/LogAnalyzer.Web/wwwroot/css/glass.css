@@ -1566,3 +1566,9 @@ a.lg-bell-text:hover .lg-bell-title { text-decoration: underline; }
     .lg-session-chip { padding: .2rem .5rem; }
     .lg-session-chip .bi { display: none; }
 }
+
+/* 1200-1399 px: seven menu items only fit without their icons */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+    .navbar .navbar-nav .nav-link > .bi { display: none; }
+    .navbar .navbar-nav .nav-link { padding-left: .55rem; padding-right: .55rem; }
+}
