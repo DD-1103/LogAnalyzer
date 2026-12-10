@@ -223,7 +223,8 @@ public class DetectionPropertyTests
         for (var seed = 0; seed < 60; seed++)
         {
             var rnd = new Random(seed);
-            var rules = DbSeeder.DefaultRules().ToList();
+            // The rules of that version (the current defaults use analysers it did not know).
+            var rules = DbSeeder.SupersededWebRules().Concat(DbSeeder.DefaultRules().Where(r => r.Kind == RuleKind.Threshold)).ToList();
             rules.Add(new DetectionRule { Name = "ref", Kind = RuleKind.Signature, Field = RuleField.Referrer, Pattern = "(?i)<script" });
             rules.Add(new DetectionRule { Name = "any", Kind = RuleKind.Threshold, Threshold = 5, WindowSeconds = 10, PathPattern = "^/p" });
             rules.Add(new DetectionRule { Name = "default window", Kind = RuleKind.Threshold, Threshold = 8, MethodFilter = "get" });
@@ -346,7 +347,7 @@ public class DetectionPropertyTests
         // An admin turned a default web rule into a firewall rule and deleted the others: at the next start there is no
         // web rule, and seeding its (unique) name again made the application fail to start.
         var rules = DbSeeder.RulesToSeed(DbSeeder.DefaultRules(), ["sql INJECTION signatures", "Port scan"]);
-        Assert.Equal(5, rules.Count);
+        Assert.Equal(DbSeeder.DefaultRules().Count() - 1, rules.Count);
         Assert.DoesNotContain(rules, r => r.Name == "SQL injection signatures");
     }
 

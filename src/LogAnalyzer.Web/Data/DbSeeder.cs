@@ -76,7 +76,7 @@ public static partial class DbSeeder
 
         // Corrected defaults: a rule that still is exactly an older default gets the current text and filters. A rule an
         // admin changed in any way (also only its threshold) is left alone; on / off is kept.
-        var upgraded = UpgradeUntouchedDefaults(await db.DetectionRules.Where(r => r.AppliesTo == LogSource.Firewall).ToListAsync());
+        var upgraded = UpgradeUntouchedDefaults(await db.DetectionRules.Where(r => r.AppliesTo != LogSource.WindowsEvent).ToListAsync());
         if (upgraded.Count > 0)
         {
             foreach (var name in upgraded)
@@ -86,7 +86,7 @@ public static partial class DbSeeder
                     Details = "Unchanged default rule replaced by its current version. Re-run detection to apply it to existing files."
                 });
             await db.SaveChangesAsync();
-            logger.LogInformation("Updated {Count} unchanged default firewall rules: {Rules}", upgraded.Count, string.Join(", ", upgraded));
+            logger.LogInformation("Updated {Count} unchanged default rules: {Rules}", upgraded.Count, string.Join(", ", upgraded));
         }
     }
 
@@ -113,6 +113,115 @@ public static partial class DbSeeder
 
     /// <summary>The six built-in rules (also used by the benchmark tool and the unit tests).</summary>
     public static IEnumerable<DetectionRule> DefaultRules() =>
+    [
+        new()
+        {
+            Name = "SQL injection signatures",
+            Description = "SQL injection in the path, any parameter, the user agent or the referrer. Reads the value as SQL " +
+                          "(does it break out of a quote or number and go on with a query?), so encodings, comments and spelling do not hide it.",
+            AttackType = AttackType.SqlInjection, Severity = Severity.High, Kind = RuleKind.Analyzer,
+            Field = RuleField.Url, Pattern = "sqli"
+        },
+        new()
+        {
+            Name = "XSS signatures",
+            Description = "Cross-site scripting in the path, any parameter, the user agent or the referrer: markup or script URLs that run code.",
+            AttackType = AttackType.Xss, Severity = Severity.Medium, Kind = RuleKind.Analyzer,
+            Field = RuleField.Url, Pattern = "xss"
+        },
+        new()
+        {
+            Name = "Path traversal / LFI",
+            Description = "Directory traversal, system files and PHP stream wrappers in the URL (local file inclusion).",
+            AttackType = AttackType.PathTraversal, Severity = Severity.High, Kind = RuleKind.Signature,
+            Field = RuleField.Url,
+            Pattern = @"(?i)(\.\.[/\\]|\.\.;/|[/\\]\.\.([/\\]|$)|/etc/(passwd|shadow|group|hosts|hostname|issue|crontab|ssh/|nginx/|apache2/|mysql/)|/proc/(self|version|cpuinfo|\d+/)|\b(boot|win|system)\.ini|[=/\\]c:[/\\]|/windows/system32|\\windows\\|web-inf/|(php|expect|phar|zip|zlib|data|glob)://|/var/(log|www)/)"
+        },
+        new()
+        {
+            Name = "Known scanner user agents",
+            Description = "Requests from well-known automated attack and scanning tools.",
+            AttackType = AttackType.Scanner, Severity = Severity.Medium, Kind = RuleKind.Signature,
+            Field = RuleField.UserAgent,
+            Pattern = @"(?i)(sqlmap|nikto|nmap|masscan|gobuster|dirbuster|dirb\b|dirsearch|feroxbuster|wfuzz|ffuf|fuzz faster|\bhydra\b|acunetix|nessus|openvas|greenbone|zgrab|nuclei|wpscan|httpx - |netsparker|invicti|burp|arachni|w3af|skipfish|whatweb|joomscan|droopescan|commix|xsstrike|dalfox|jaeles|metasploit|havij|qualys|detectify|webinspect|appscan|zaproxy|owasp|naabu|katana|antsword|interactsh|\.oast\.)"
+        },
+        new()
+        {
+            Name = "Login brute force",
+            Description = "Many POST requests to login endpoints from one IP in a short time.",
+            AttackType = AttackType.BruteForce, Severity = Severity.High, Kind = RuleKind.Threshold,
+            MethodFilter = "POST", PathPattern = @"(?i)(login|signin|wp-login\.php|auth|xmlrpc\.php)",
+            Threshold = 20, WindowSeconds = 60
+        },
+        new()
+        {
+            Name = "Directory enumeration",
+            Description = "High number of 404 responses from one IP in a short time.",
+            AttackType = AttackType.DirectoryEnumeration, Severity = Severity.Medium, Kind = RuleKind.Threshold,
+            StatusFilter = 404, Threshold = 50, WindowSeconds = 60
+        },
+        .. MoreWebRules()
+    ];
+
+    /// <summary>
+    /// More web attack families (added once to existing databases as well). Url = decoded URL, Request = decoded URL,
+    /// user agent and referrer. All patterns run on the linear NonBacktracking engine (unit-tested).
+    /// </summary>
+    private static IEnumerable<DetectionRule> MoreWebRules()
+    {
+        static DetectionRule Web(string name, AttackType type, Severity severity, RuleField field, string description, string pattern) => new()
+        {
+            Name = name, AttackType = type, Severity = severity, Kind = RuleKind.Signature, Field = field,
+            Description = description, Pattern = "(?i)(" + pattern + ")"
+        };
+
+        yield return Web("Command injection", AttackType.CommandInjection, Severity.Critical, RuleField.Request,
+            "Shell commands chained into a parameter, e.g. ;id, |cat /etc/passwd, $(whoami), also the Shellshock header attack.",
+            @"([;|`\n\r]|\$\(|&&|&\s)\s*(/(usr/)?s?bin/)?((id|whoami|uname|ifconfig|ipconfig|netstat|hostname|pwd|ls|env|systeminfo)\s*($|[;|&`)#\x1f]|\s-|\s/)|(cat|head|tail|rm|type|dir|more|chmod)\s+([/~.$*\\-]|c:)|(wget|curl)\s+(-|http|ftp|\d)|(nc|ncat|netcat)\s+(-|\d)|(ba|z|k|da)?sh\s+(-|/)|ping\s+(-|\d)|sleep\s+\d|(python\d?|perl|ruby|php)\s+-|nslookup\s|net\s+user)"
+            + @"|\$\{?ifs\b|/bin/(ba|da|z|k)?sh\b|cmd(\.exe)?\s*/c\s|powershell(\.exe)?\s+-(e|enc|nop|w|c)|\(\)\s*\{[^}]{0,30}\}?\s*;");
+        yield return Web("Code injection", AttackType.CodeInjection, Severity.Critical, RuleField.Request,
+            "PHP or script code in a request: <?php, eval($...), system('...'), phpinfo(), php.ini overrides.",
+            @"<\?(php|=)|\b(eval|assert|system|passthru|shell_exec|popen|proc_open|call_user_func|create_function|include|require)\([""'$]|\beval\(\w|base64_decode\s*\(|phpinfo\s*\(\s*\)|(allow_url_include|auto_prepend_file|disable_functions)\s*[=%]|\$_(get|post|request|cookie|server)\b");
+        yield return Web("Template injection (SSTI)", AttackType.TemplateInjection, Severity.High, RuleField.Request,
+            "Template expressions that a server-side engine would run, e.g. {{7*7}} or {{config.__class__}}.",
+            @"(\{\{|\$\{|#\{|<%=)\s*'?\d+'?\s*[*+-]\s*'?\d+|\{\{.{0,200}(__\w+__|config|request\.|self\.|cycler|lipsum|joiner|\|\s*attr|getattr|_self)|\{%.{0,100}(import|include|for|set|debug)|<%.{0,100}%>|freemarker\.template|#set\s*\(\s*\$|\*\{.{0,60}T\(|__\$\{");
+        yield return Web("JNDI / expression injection (Log4Shell)", AttackType.JndiInjection, Severity.Critical, RuleField.Request,
+            "Log4Shell lookups (also obfuscated), Struts OGNL, Spring4Shell and Java expression language.",
+            @"\$\{[^}]{0,60}(jndi:|lower:|upper:|env:|sys:|java:|date:|main:|ctx:|::-)|\$\{\$\{|jndi:(ldap|rmi|dns|nis|iiop|corba|http)|[%$]\{\s*[(#@]|#_memberaccess|@java\.lang|java\.lang\.(runtime|processbuilder)|getruntime\(\)|class\.module\.classloader|class\.classloader|ognl\.ognlcontext|T\(java");
+        yield return Web("Server-side request forgery (SSRF)", AttackType.Ssrf, Severity.High, RuleField.Url,
+            "A parameter makes the server fetch an internal or cloud-metadata address, or uses gopher:// / file:// style URLs.",
+            @"169\.254\.169\.254|metadata\.google\.internal|100\.100\.100\.200|fd00:ec2::|=[^&]{0,20}(gopher|dict|ldaps?|tftp|jar|netdoc|file|sftp)://?|=\s*(https?:)?//([^/&@]{0,40}@)?(localhost|127\.|0\.0\.0\.0|0/|10\.\d{1,3}\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|\[(::|f[cde])|0x[0-9a-f]{6,8}|0177\.|2130706433|[^/&]{1,60}\.(nip\.io|xip\.io|sslip\.io|internal|local)\b)");
+        yield return Web("XML external entity (XXE)", AttackType.Xxe, Severity.High, RuleField.Request,
+            "XML document type or entity definitions in a request.",
+            @"<!doctype[^>]{0,200}(\[|system|public)|<!entity|xi:include|<!\[cdata\[");
+        yield return Web("NoSQL injection", AttackType.NoSqlInjection, Severity.High, RuleField.Url,
+            "MongoDB-style operators in a parameter, e.g. password[$ne]=x.",
+            @"\[\$(ne|eq|gt|gte|lt|lte|in|nin|regex|where|exists|or|and|not)\]|[""']\$(ne|eq|gt|gte|lt|lte|in|nin|regex|where|or|and|not|exists)[""']\s*:|\$where\b|['""]\s*;\s*return\s+(true|this)|['""]\s*\|\|\s*(this\.|1\s*==\s*1)|this\.(password|username)");
+        yield return Web("LDAP injection", AttackType.LdapInjection, Severity.High, RuleField.Url,
+            "LDAP filter syntax in a parameter, e.g. *)(uid=*).",
+            @"\*\s*\)\s*\(|\)\s*\(\s*[|&!]|\(\s*[|&]\s*\(\s*\w+\s*=|\(objectclass=|\)\s*\(\s*(uid|cn|mail|user|password|samaccountname)\s*=|\*\)\)%?");
+        yield return Web("CRLF injection", AttackType.CrlfInjection, Severity.Medium, RuleField.Url,
+            "Line breaks in the URL followed by an HTTP header (response splitting).",
+            @"[\r\n]+\s*(set-cookie|location|content-(type|length|security-policy)|x-[a-z-]{2,30}|refresh|host|http/\d)\s*[:/.]");
+        yield return Web("Open redirect", AttackType.OpenRedirect, Severity.Low, RuleField.Url,
+            "A redirect parameter that points to another site. Legitimate log-in redirects can look the same: check the target.",
+            @"[?&](url|uri|next|redir|redirect|redirect_?ur[il]|return|return_?to|return_?url|rurl|dest|destination|continue|goto|target|out|forward|checkout_url|success_url|callback)=\s*((https?:)?\s*[/\\]{2,}|https?:[^/]|/\\)");
+        yield return Web("Web shell access", AttackType.WebShell, Severity.Critical, RuleField.Url,
+            "Requests to known web shells, or commands passed to a script. Status 200 here means the server may already be compromised.",
+            @"/(c99|r57|b374k|wso\d*|alfa|webshell|web-shell|backdoor|antak|aspxspy|p0wny|weevely|indoxploit|shell|cmd|cmdasp|chopper)[\w.-]{0,20}\.(php\d?|phtml|aspx?|jspx?|cfm)|\.(php\d?|phtml|aspx?|jspx?|cgi)\?([^ ]{0,200}&)?(cmd|exec|command|execute|shell|run|system)=\w|/(uploads?|files?|media|tmp|cache|images?)/[^?]{0,200}\.(php\d|phtml|php|jspx?|aspx?)(\?|$)");
+        yield return Web("Sensitive file probing", AttackType.SensitiveFileAccess, Severity.Medium, RuleField.Url,
+            "Requests for secrets, backups, version-control data and server internals. Status 200 means data may have leaked.",
+            @"/\.(git(/|$|\?|config)|env|svn|hg/|aws|ssh|htpasswd|htaccess|ds_store|npmrc|docker|vscode|idea|bash_history|mysql_history|kube|config/|netrc|pgpass)|/(wp-config|configuration|config|settings|database|localsettings|secrets|credentials)\.(php|inc|yml|yaml|json|xml|ini|bak|old)([.~]?\w{0,5})?(\?|$)|\.(bak|old|swp|save|orig|sql|pem|key|p12|pfx|kdbx|mdb|sqlite|db)(\.(gz|zip|bz2))?(\?|$)|/(backups?|dump|site|www|database|db)[\w-]{0,20}\.(zip|tar|tgz|gz|7z|rar|sql)|/(php)?info\.php|/phpinfo|/server-(status|info)\b|/web\.config|/id_(rsa|dsa|ecdsa|ed25519)|/actuator/(env|heapdump|beans|configprops|mappings|threaddump)|/(composer|package-lock|yarn)\.(json|lock)|/docker-compose|/dockerfile|/crossdomain\.xml|/elmah\.axd|/trace\.axd");
+        yield return Web("Known exploit (CVE)", AttackType.ExploitAttempt, Severity.High, RuleField.Url,
+            "URL of a publicly known exploit: Citrix, F5, Exchange ProxyShell, Fortinet, Pulse, PHPUnit, ThinkPHP, Laravel, Apache, Grafana, routers ...",
+            @"/vpns?/(\.\./|portal/|cfg/)|/tmui/login\.jsp|/mgmt/tm/util/bash|autodiscover\.json\?[^ ]{0,100}@|/ecp/\w{1,20}\.js|/remote/(fgt_lang|logincheck|hostcheck_validate)|sslvpn_websession|/dana-na/|eval-stdin\.php|invokefunction|think\\app|/cgi-bin/[^ ]{0,10}\.(\.|%2e)/|/cgi-bin/(luci|jarrewrite|test-cgi|php)\b|/public/plugins/[^ ]{0,60}\.\.|/actuator/gateway|/_ignition/|/solr/admin|/wls-wsat/|/console/(css|images)/|console\.portal|/manager/html|/boaform/|/hnap1|/gponform/|/setup\.cgi|/shell\?cd|/\$\{|element_parents|/api/jsonws/invoke|/webtools/control|/cscot|/geoserver/(wfs|ows)|/reportserver|/owa/auth/x|/rest/tinymce|/pages/doenterpagevariables|/spring\.cloud|/functionrouter|/mifs/|/vsphere-client|/ui/vropspluginui|/struts2?/|/jmx-console|/invoker/|/wp-content/plugins/[^ ]{0,100}\.\.|/xmlrpc\.php\?rsd|/hudson|/script\b.{0,5}$|/pma/|/phpmyadmin");
+        yield return Web("Remote file inclusion", AttackType.RemoteFileInclusion, Severity.High, RuleField.Url,
+            "A page or file parameter that points to another server.",
+            @"[?&](page|file|include|inc|template|path|document|doc|module|load|view|dir|lang|content|conf|root|layout|src|p)=\s*(https?:|ftps?:|\\\\|//)|=\s*(https?|ftps?)://[^&]{1,200}\.(txt|php|phtml|inc|sh)\?*(&|$)");
+    }
+
+    /// <summary>Previous versions of changed web defaults: untouched copies in existing databases are upgraded. Do not edit.</summary>
+    public static IEnumerable<DetectionRule> SupersededWebRules() =>
     [
         new()
         {
@@ -145,21 +254,6 @@ public static partial class DbSeeder
             AttackType = AttackType.Scanner, Severity = Severity.Medium, Kind = RuleKind.Signature,
             Field = RuleField.UserAgent,
             Pattern = @"(?i)(sqlmap|nikto|nmap|masscan|gobuster|dirbuster|wfuzz|ffuf|hydra|acunetix|nessus|openvas|zgrab|nuclei|wpscan)"
-        },
-        new()
-        {
-            Name = "Login brute force",
-            Description = "Many POST requests to login endpoints from one IP in a short time.",
-            AttackType = AttackType.BruteForce, Severity = Severity.High, Kind = RuleKind.Threshold,
-            MethodFilter = "POST", PathPattern = @"(?i)(login|signin|wp-login\.php|auth|xmlrpc\.php)",
-            Threshold = 20, WindowSeconds = 60
-        },
-        new()
-        {
-            Name = "Directory enumeration",
-            Description = "High number of 404 responses from one IP in a short time.",
-            AttackType = AttackType.DirectoryEnumeration, Severity = Severity.Medium, Kind = RuleKind.Threshold,
-            StatusFilter = 404, Threshold = 50, WindowSeconds = 60
         }
     ];
 
@@ -214,8 +308,8 @@ public static partial class DbSeeder
     /// </summary>
     public static List<string> UpgradeUntouchedDefaults(IEnumerable<DetectionRule> existing)
     {
-        var old = SupersededFirewallRules().ToList();
-        var current = DefaultFirewallRules().ToDictionary(r => r.Name, StringComparer.Ordinal);
+        var old = SupersededFirewallRules().Concat(SupersededWebRules()).ToList();
+        var current = DefaultFirewallRules().Concat(DefaultRules()).ToDictionary(r => r.Name, StringComparer.Ordinal);
         var upgraded = new List<string>();
         foreach (var rule in existing)
         {

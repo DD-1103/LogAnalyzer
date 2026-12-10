@@ -70,7 +70,26 @@ public sealed class EvaluationService(AppDbContext db)
         ["flood"] = AttackType.BlockedTraffic,
         ["c2"] = AttackType.SuspiciousOutbound,
         ["outbound"] = AttackType.SuspiciousOutbound,
-        ["authfail"] = AttackType.AuthenticationFailure
+        ["authfail"] = AttackType.AuthenticationFailure,
+        ["cmdi"] = AttackType.CommandInjection,
+        ["shellshock"] = AttackType.CommandInjection,
+        ["code-injection"] = AttackType.CodeInjection,
+        ["ssti"] = AttackType.TemplateInjection,
+        ["log4shell"] = AttackType.JndiInjection,
+        ["ognl-el"] = AttackType.JndiInjection,
+        ["spring4shell"] = AttackType.JndiInjection,
+        ["ssrf"] = AttackType.Ssrf,
+        ["xxe"] = AttackType.Xxe,
+        ["nosqli"] = AttackType.NoSqlInjection,
+        ["ldapi"] = AttackType.LdapInjection,
+        ["crlf"] = AttackType.CrlfInjection,
+        ["open-redirect"] = AttackType.OpenRedirect,
+        ["webshell"] = AttackType.WebShell,
+        ["sensitive-files"] = AttackType.SensitiveFileAccess,
+        ["cve-exploit"] = AttackType.ExploitAttempt,
+        ["rfi"] = AttackType.RemoteFileInclusion,
+        ["lfi-wrappers"] = AttackType.PathTraversal,
+        ["scanner-ua"] = AttackType.Scanner
     };
 
     /// <summary>Longer labels are ignored (real labels are short words like "sqli").</summary>
@@ -88,8 +107,8 @@ public sealed class EvaluationService(AppDbContext db)
         {
             if (read.TooLong)
                 continue;
-            var parts = read.Text.Split(',', 2);
-            if (parts.Length != 2 || !int.TryParse(parts[0].Trim(), out var n) || n < 1 || n > maxLine)
+            var parts = read.Text.Split(',');
+            if (parts.Length < 2 || !int.TryParse(parts[0].Trim(), out var n) || n < 1 || n > maxLine)
                 continue;
             var label = parts[1].Trim().Trim('"');
             if (label.Length is 0 or > MaxLabelLength)

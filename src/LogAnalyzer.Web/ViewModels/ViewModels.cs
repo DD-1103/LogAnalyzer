@@ -268,7 +268,7 @@ public class RuleFormModel
         PortFilter = string.IsNullOrWhiteSpace(PortFilter) ? null : PortFilter.Trim();
 
         // Signature rules always have a pattern; on firewall logs threshold / distinct-count rules may add one as a filter.
-        if (Kind != RuleKind.Signature && !(firewall && Kind is RuleKind.Threshold or RuleKind.DistinctCount))
+        if (Kind is not (RuleKind.Signature or RuleKind.Analyzer) && !(firewall && Kind is RuleKind.Threshold or RuleKind.DistinctCount))
             Pattern = null;
         if (Kind is not (RuleKind.Threshold or RuleKind.DistinctCount))
             WindowSeconds = null;

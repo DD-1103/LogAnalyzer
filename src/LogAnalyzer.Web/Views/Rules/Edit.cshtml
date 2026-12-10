@@ -62,6 +62,7 @@
                                     <option value="1" data-sources="0 1" selected="@(Model.Kind == RuleKind.Threshold)">Threshold (many events from one IP)</option>
                                     <option value="3" data-sources="1" selected="@(Model.Kind == RuleKind.DistinctCount)">Distinct count (scan detection)</option>
                                     <option value="2" data-sources="0" selected="@(Model.Kind == RuleKind.Anomaly)">Anomaly (Isolation Forest)</option>
+                                    <option value="4" data-sources="0" selected="@(Model.Kind == RuleKind.Analyzer)">Analyser (reads every parameter)</option>
                                 </select>
                             </div>
                             <div class="col-12">
@@ -72,7 +73,7 @@
                                 <label asp-for="AttackType" class="form-label small"></label>
                                 <select asp-for="AttackType" class="form-select">
                                     <optgroup label="Web attacks">
-                                        @foreach (var a in Enum.GetValues<AttackType>().Where(a => !Format.IsNetworkAttack(a)))
+                                        @foreach (var a in Enum.GetValues<AttackType>().Where(a => Format.SourceOf(a) == LogSource.WebAccess))
                                         {
                                             <option value="@((int)a)" selected="@(Model.AttackType == a)">@Format.AttackLabel(a)</option>
                                         }
@@ -118,7 +119,7 @@
                                 <label asp-for="Pattern" class="form-label small">Pattern (.NET regular expression)</label>
                                 <textarea asp-for="Pattern" rows="3" class="form-control font-monospace" maxlength="2000"></textarea>
                                 <div class="form-text" data-show="w0">
-                                    Matched against the URL after URL-decoding (twice), or the raw user agent / referrer.
+                                    Matched against the decoded URL (also double or Unicode encoded), the user agent or the referrer.
                                     Use <code>(?i)</code> for case-insensitive. Patterns that backtrack badly on long input are rejected.
                                 </div>
                                 <div class="form-text" data-show="f0">
@@ -128,6 +129,21 @@
                                 <div class="form-text" data-show="f1 f3">
                                     Optional: only events whose field matches are counted, e.g. <em>Event type</em> <code>^auth$</code>
                                     for logins. Leave empty to count every event that passes the filters below.
+                                </div>
+                            </div>
+
+                            @* ---- Built-in analyser (web) ---- *@
+                            <div class="col-12" data-show="w4">
+                                <label for="AnalyserId" class="form-label small">Analyser</label>
+                                <select name="Pattern" id="AnalyserId" class="form-select">
+                                    @foreach (var id in LogAnalyzer.Web.Services.WebDetection.WebAnalyzers.Ids)
+                                    {
+                                        <option value="@id" selected="@(Model.Pattern == id)">@LogAnalyzer.Web.Services.WebDetection.WebAnalyzers.Describe(id)</option>
+                                    }
+                                </select>
+                                <div class="form-text">
+                                    Decodes the request and checks the path, every parameter, the user agent and the referrer
+                                    separately. The alert says which part matched and why.
                                 </div>
                             </div>
 

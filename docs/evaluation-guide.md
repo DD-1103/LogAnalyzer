@@ -38,6 +38,25 @@ other names (e.g. `attack`) only count for the overall figures.
 | `direnum` | Directory enumeration | web |
 | `scanner` | Scanner | web |
 | `bruteforce` | Brute force | web and firewall |
+| `cmdi` | Command Injection | web |
+| `shellshock` | Command Injection | web |
+| `code-injection` | Code Injection | web |
+| `ssti` | Template Injection | web |
+| `log4shell` | Jndi Injection | web |
+| `ognl-el` | Jndi Injection | web |
+| `spring4shell` | Jndi Injection | web |
+| `ssrf` | Ssrf | web |
+| `xxe` | Xxe | web |
+| `nosqli` | No Sql Injection | web |
+| `ldapi` | Ldap Injection | web |
+| `crlf` | Crlf Injection | web |
+| `open-redirect` | Open Redirect | web |
+| `webshell` | Web Shell | web |
+| `sensitive-files` | Sensitive File Access | web |
+| `cve-exploit` | Exploit Attempt | web |
+| `rfi` | Remote File Inclusion | web |
+| `lfi-wrappers` | Path Traversal | web |
+| `scanner-ua` | Scanner | web |
 | `portscan` | Port scan | firewall |
 | `sweep`, `networksweep` | Network sweep | firewall |
 | `flood`, `blocked` | Blocked traffic | firewall |

@@ -249,6 +249,9 @@ public sealed partial class DetectionCore(IReadOnlyList<CompiledRule> rules, int
     /// <summary>After this many timeouts in one file a rule is skipped for the rest of it (circuit breaker).</summary>
     public const int MaxTimeoutsPerRule = 50;
 
+    /// <summary>Between URL, user agent and referrer in <see cref="RuleField.Request"/>.</summary>
+    public const char RequestSeparator = '\u001f';
+
     private readonly Dictionary<(int RuleId, string Ip), RuleHit> _hits = [];
     private readonly Dictionary<int, int> _timeouts = [];
     private readonly Dictionary<int, long> _skipped = [];
@@ -322,7 +325,7 @@ public sealed partial class DetectionCore(IReadOnlyList<CompiledRule> rules, int
                     RuleField.UserAgent => e.UserAgent ?? string.Empty,
                     RuleField.Referrer => UrlDecoder.Decode(e.Referrer),
                     RuleField.Url => url,
-                    RuleField.Request => url + "\n" + e.UserAgent + "\n" + UrlDecoder.Decode(e.Referrer),
+                    RuleField.Request => url + RequestSeparator + e.UserAgent + RequestSeparator + UrlDecoder.Decode(e.Referrer),
                     var other => FieldValue(other, e) // firewall fields: null on web events = no match
                 };
                 var outcome = r.Pattern is null || value is null ? MatchOutcome.NoMatch : Evaluate(r, r.Pattern, value);
@@ -456,7 +459,7 @@ public sealed partial class DetectionCore(IReadOnlyList<CompiledRule> rules, int
         RuleField.Url or RuleField.Message => e.Url,
         RuleField.UserAgent => e.UserAgent,
         RuleField.Referrer => e.Referrer,
-        RuleField.Request => e.Url + "\n" + e.UserAgent + "\n" + e.Referrer,
+        RuleField.Request => e.Url + RequestSeparator + e.UserAgent + RequestSeparator + e.Referrer,
         RuleField.EventId => e.EventId?.ToString(System.Globalization.CultureInfo.InvariantCulture),
         RuleField.EventData => EventFields.Flatten(e),
         RuleField.ThreatName => e.ThreatName,

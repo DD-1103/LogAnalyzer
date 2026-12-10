@@ -7,29 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LogAnalyzer.Web.Services;
 
-public static class UrlDecoder
-{
-    /// <summary>
-    /// Decodes URL encoding up to two times (attackers often double-encode, e.g. %252e%252e%252f)
-    /// so signatures match "' OR 1=1" as well as "%27%20OR%201%3D1".
-    /// </summary>
-    public static string Decode(string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-            return string.Empty;
-
-        var s = value.Replace('+', ' ');
-        for (var i = 0; i < 2 && s.Contains('%'); i++)
-        {
-            var decoded = Uri.UnescapeDataString(s);
-            if (decoded == s)
-                break;
-            s = decoded;
-        }
-        return s;
-    }
-}
-
 /// <summary>
 /// Runs all enabled detection rules over the events of one log file and stores the resulting alerts.
 /// The matching itself is done by <see cref="DetectionCore"/>; this class streams events from the

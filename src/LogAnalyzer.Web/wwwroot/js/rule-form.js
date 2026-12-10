@@ -1,5 +1,5 @@
 // Rule form: shows only the inputs that apply to the chosen log kind (AppliesTo: 0 web access / 1 firewall) and
-// rule kind (Kind: 0 Signature / 1 Threshold / 2 Anomaly / 3 Distinct count).
+// rule kind (Kind: 0 Signature / 1 Threshold / 2 Anomaly / 3 Distinct count / 4 Analyser).
 // - data-show="w0 f1 ..." on an element = the combinations it belongs to (w = web, f = firewall + kind number).
 //   Hidden inputs are disabled so they are not posted (several inputs share the name "Threshold").
 // - data-sources="0 1" on an <option> = the log kinds it is offered for (rule kinds, fields, test log files).

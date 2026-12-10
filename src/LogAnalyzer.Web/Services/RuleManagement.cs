@@ -32,7 +32,10 @@ public static class RuleValidator
         if (DetectionCore.TryCompile(rule, out var error) is null)
             errors.Add(error ?? "The rule is incomplete.");
 
-        CheckBacktracking(rule.Pattern, "Pattern", errors);
+        if (rule.Kind is RuleKind.Sigma or RuleKind.External)
+            errors.Add("This kind of rule cannot be edited here.");
+        if (!EventMatchers.UsesMatcher(rule.Kind))
+            CheckBacktracking(rule.Pattern, "Pattern", errors);
         CheckBacktracking(rule.PathPattern, "Path pattern", errors);
 
         if (!Enum.IsDefined(rule.Kind))
@@ -56,7 +59,7 @@ public static class RuleValidator
                 errors.Add("A firewall rule can inspect the message, threat name, firewall rule name, event type, " +
                            "destination port or destination IP.");
             else if (!firewall && !WebFields.Contains(rule.Field))
-                errors.Add("A web rule can inspect the URL, the user agent or the referrer.");
+                errors.Add("A web rule can inspect the URL, the user agent, the referrer or all three.");
         }
         if (firewall && rule is { Kind: RuleKind.DistinctCount, Field: RuleField.DestinationPort, Threshold: int needed }
             && PortSet.TryParse(rule.PortFilter, out var ports, out _) && ports is not null && ports.Count < needed)
@@ -71,7 +74,7 @@ public static class RuleValidator
 
     /// <summary>Fields a web access log event has.</summary>
     public static readonly IReadOnlySet<RuleField> WebFields =
-        new HashSet<RuleField> { RuleField.Url, RuleField.UserAgent, RuleField.Referrer };
+        new HashSet<RuleField> { RuleField.Url, RuleField.UserAgent, RuleField.Referrer, RuleField.Request };
 
     /// <summary>Fields a firewall event has (the message is stored in the URL column, so it is offered as Message).</summary>
     public static readonly IReadOnlySet<RuleField> FirewallFields = new HashSet<RuleField>
